@@ -449,3 +449,15 @@ button{font:inherit;color:inherit}
   .rank li>:nth-child(3){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .rank .t{font-size:11px}
 }
+/* pulsante installa e istruzioni per iPhone */
+.hometop .btnInstalla{display:grid;place-items:center;width:44px;height:41px;background:#16131f;color:#fff;border:3px solid #000;box-shadow:4px 4px 0 #000;padding:0;cursor:pointer}
+.hometop .btnInstalla:hover{color:var(--acc)}
+.hometop .btnInstalla[hidden]{display:none}
+#installaOv{position:fixed;z-index:60}
+.instbox{max-width:520px;display:grid;gap:14px;text-align:left}
+.instbox h2{font-size:16px;color:var(--acc)}
+.passi{display:grid;gap:10px;padding-left:1.4em;font-size:22px;line-height:1.15}
+.passi .ico{display:inline-grid;place-items:center;width:1.5em;height:1.5em;background:#fff;color:#16131f;border:2px solid #000;font-family:sans-serif;font-size:.9em;vertical-align:middle}
+.hometop .btnMusica:has(+ .btnInstalla:not([hidden])){margin-right:0}
+.hometop .btnInstalla{margin-right:auto}
+@media (orientation:landscape) and (max-height:500px){.instbox{gap:8px;padding:12px 16px}.passi{font-size:18px;gap:6px}.instbox .help{font-size:15px}}
