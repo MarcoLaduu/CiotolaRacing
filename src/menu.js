@@ -29,7 +29,7 @@ function pick(i){
   cur=(i+CARS.length)%CARS.length;const k=CARS[cur];
   document.documentElement.style.setProperty('--car',k.ui);
   slots.forEach((s,j)=>s.setAttribute('aria-pressed',j===cur));
-  document.getElementById('num').textContent=String(cur+1).padStart(2,'0')+'/10';
+  document.getElementById('num').textContent=String(cur+1).padStart(2,'0')+'/'+CARS.length;
   document.getElementById('pname').textContent=k.p;
   document.getElementById('cname').textContent=k.v.n;
   const f=document.getElementById('face');f.src=k.face;f.alt='Ritratto pixelato di '+k.p;
@@ -50,6 +50,7 @@ function drawCar(c,k,t,ox,oy){
   c.save();c.translate(ox+2,oy+2+bob);c.globalAlpha=.3;c.filter='brightness(0)';car(c,{...k.v,deco:[]},t);c.restore();
   c.save();c.translate(ox,oy+bob);car(c,k.v,t);c.restore();
   if(k.fx==='smoke')for(let n=0;n<3;n++){const p=(t+n*7)%21,s=2+(p>>3);c.fillStyle=`rgba(190,215,180,${.7-p/30})`;c.fillRect(ox+19+((n%2)?-3:3),oy+70+p*.4,s,s)}
+  if(k.fx==='sparks'&&(t>>1)%5<2)for(let n=0;n<3;n++){const a=(t*1.7+n*2.1),r=14+((t+n*5)%9);c.fillStyle=n%2?'#ffd60a':'#9fe8ff';c.fillRect(ox+20+Math.cos(a)*r|0,oy+40+Math.sin(a)*r*1.6|0,2,2)}
   if(k.fx==='hearts')for(let n=0;n<2;n++){const p=(t+n*10)%20;c.globalAlpha=1-p/20;heart(c,ox+17+(n?4:-3),oy+70+p*.3,'#ff8fab');c.globalAlpha=1}
 }
 function frame(){

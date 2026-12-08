@@ -3,7 +3,7 @@ import {FACES} from './facce.js';
 const P=(c,x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
 function shade(h,f){const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const T=f<0?0:255,a=Math.abs(f);r=Math.round(r+(T-r)*a);g=Math.round(g+(T-g)*a);b=Math.round(b+(T-b)*a);return'#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1)}
 function pat(c,x,y,rows,map){rows.forEach((row,j)=>[...row].forEach((ch,i)=>{if(map[ch])P(c,x+i,y+j,1,1,map[ch])}))}
-const F={A:['010','101','111','101','101'],D:['110','101','101','101','110'],E:['111','100','110','100','111'],F:['111','100','110','100','100'],G:['011','100','101','101','011'],P:['110','101','110','100','100'],S:['011','100','010','001','110'],U:['101','101','101','101','111'],O:['010','101','101','101','010'],1:['010','110','010','010','111'],2:['110','001','010','100','111'],4:['101','101','111','001','001'],0:['010','101','101','101','010'],3:['110','001','010','001','110'],X:['101','101','010','101','101']};
+const F={A:['010','101','111','101','101'],B:['110','101','110','101','110'],D:['110','101','101','101','110'],E:['111','100','110','100','111'],F:['111','100','110','100','100'],G:['011','100','101','101','011'],P:['110','101','110','100','100'],S:['011','100','010','001','110'],U:['101','101','101','101','111'],O:['010','101','101','101','010'],1:['010','110','010','010','111'],2:['110','001','010','100','111'],4:['101','101','111','001','001'],0:['010','101','101','101','010'],3:['110','001','010','001','110'],X:['101','101','010','101','101']};
 function text(c,s,cx,y,col){const W=s.length*4-1,x=cx-(W>>1);[...s].forEach((ch,i)=>F[ch].forEach((r,j)=>[...r].forEach((b,k)=>{if(b==='1')P(c,x+i*4+k,y+j,1,1,col)})))}
 
 /* forme: ws=parabrezza, rs..re=tetto, re..rwe=lunotto */
@@ -102,6 +102,10 @@ const D={
  ghost:()=>g=>{const c=g.c,y=g.rs+3;P(c,g.cx-5,y,3,4,'#111');P(c,g.cx+2,y,3,4,'#111');P(c,g.cx-2,y+6,4,3,'#111')},
  glow:(col)=>g=>{const c=g.c;c.globalAlpha=.25+.15*((g.t>>2)%2);P(c,g.x0-2,g.y0-1,g.w+4,g.l+2,col);c.globalAlpha=g.v.alpha||1},
  code:()=>g=>{const c=g.c,rows=[[0,6],[2,9],[2,4],[0,7],[2,10],[4,5],[0,3]];rows.forEach(([ix,len],i)=>{const y=g.y0+3+i*2;if(y<g.ws)P(c,g.x0+4+ix,y,len,1,'#39ff14')});for(let i=0;i<3;i++)P(c,g.x0+4+(i%2)*2,g.rwe+1+i*2,8-i*2,1,'#39ff14');(g.t>>3)%2&&P(c,g.x0+14,g.y0+15,2,2,'#39ff14')},
+ rame:()=>g=>{const c=g.c;for(const x of[g.x0+1,g.x0+g.w-3]){P(c,x,g.y0+7,2,g.l-14,'#b5652b');P(c,x,g.y0+7,1,g.l-14,'#e8a46a');for(let y=g.y0+12;y<g.end-8;y+=12)P(c,x-1,y,4,2,'#7a3f15')}},
+ pericolo:(dy)=>g=>pat(g.c,g.cx-5,g.y0+dy,['.....y.....','....yyy....','...yykyy...','...ykkyy...','..yykyyyy..','..yyykkyy..','.yyyykyyyy.','.yyyykyyyy.','yyyyyyyyyyy'],{y:'#ffd60a',k:'#111'}),
+ fulmini:(col)=>g=>{for(const[dx,dy]of[[3,g.rs-g.y0+2],[g.w-9,g.rs-g.y0+2],[3,g.re-g.y0-8],[g.w-9,g.re-g.y0-8]])pat(g.c,g.x0+dx,g.y0+dy,['...yy','..yy.','.yyyy','..yy.','.yy..','yy...'],{y:col})},
+ cavi:()=>g=>{['#e63946','#2a7de1','#ffd60a','#2b9348'].forEach((col,i)=>{const x=g.x0+5+i*4,sw=((g.t>>2)+i)%2;for(let k=0;k<7;k++)P(g.c,x+(k>3?sw:0),g.end-2+k,1,1,col)})},
  servers:()=>g=>{const c=g.c;for(let r=0;r<6;r++){const y=g.rs+3+r*8;P(c,g.x0+4,y,g.w-8,6,'#1c1c1c');P(c,g.x0+4,y,g.w-8,1,'#3a3a3a');for(let k=0;k<5;k++){const on=((g.t>>1)+r*3+k*5)%7<4;P(c,g.x0+6+k*3,y+3,1,1,on?(k%3?'#39ff14':'#ff9f1c'):'#2a2a2a')}}},
 };
 
@@ -156,23 +160,27 @@ const PILOTS=[
   {n:'Il Terminale',d:'Sportiva nera con righe di codice verde sul cofano e il cursore che lampeggia.',shape:'sport',body:'#111111',glass:'#0f2a12',noCrease:1,deco:[D.code(),D.side('#39ff14',0)]},
   {n:'Il Server',d:'Furgone nero con un armadio di server sul tetto e lucine che lampeggiano.',shape:'van',body:'#1b1b1f',roof:'#141418',deco:[D.servers(),D.side('#39ff14',0)]},
  ]},
+ {p:'Bubu',c:'#ffd60a',u:'Cortocircuito',fx:'sparks',v:[
+  {n:'Il Quadro Elettrico',d:'Muscle car grigio metallizzato: fulmini gialli, tubi di rame sui fianchi, cartello di pericolo, BUBU sul baule e cavi colorati che penzolano.',shape:'muscle',body:'#8d99ae',roof:'#7b879c',deco:[D.rame(),D.fulmini('#ffd60a'),D.pericolo(6),D.word('BUBU','#ffd60a',53,'#1a1a1a'),D.cavi()]},
+ ]},
 ];
 
 
 /* ---- auto scelte per ogni pilota ---- */
-const PICK=[2,2,0,1,2,1,2,0,1,1];
-const KEY=['gungui','porcelli','jlavio','fabrizio','jollinas','pino','borighedda','jimmy','dm5','marcolino'];
-const ST=[[2,3,5],[3,4,3],[4,3,3],[4,5,1],[3,3,4],[2,4,4],[5,2,3],[3,2,5],[4,4,2],[5,3,2]];
+const PICK=[2,2,0,1,2,1,2,0,1,1,0];
+const KEY=['gungui','porcelli','jlavio','fabrizio','jollinas','pino','borighedda','jimmy','dm5','marcolino','bubu'];
+const ST=[[2,3,5],[3,4,3],[4,3,3],[4,5,1],[3,3,4],[2,4,4],[5,2,3],[3,2,5],[4,4,2],[5,3,2],[3,3,4]];
 const UD=['Intorno a lui si alza una nube di fumo verde: chi ci entra vede appannato per qualche secondo.',
  'Sirena e paletta: le auto intorno a lui si ritrovano le ganasce, sterzano male e rallentano.',
- "Lancia una sfera sull'auto davanti: resta chiusa dentro, ferma in pista, per 2 secondi.",
+ "Lancia una sfera sull'auto davanti: resta chiusa dentro, ferma in pista, per 3 secondi.",
  'Una sneaker gigante cade dal cielo e schiaccia le auto davanti a lui: piatte e lente per qualche secondo.',
  'La sua auto fa un giro di 360° su se stessa e scaraventa via tutte le auto intorno.',
  'Ripara del tutto la sua auto e per qualche secondo le dà più velocità e resistenza ai colpi.',
- "Aggancia l'auto più vicina con un cavo a cuore e se la trascina dietro, rallentandola.",
+ "Aggancia l'auto più vicina con un cavo a cuore: la rallenta e la tiene dietro di lei.",
  'Siringhe a ricerca su tutte le auto davanti: diventano lente e intontite. Lui è immune ai malus per qualche secondo.',
  'Sparisce come nei gruppi WhatsApp: diventa un fantasma con due spunte grigie, attraversa le auto e nessuno può colpirlo.',
- 'Le auto davanti a lui vanno in tilt: comandi invertiti e schermo che glitcha per qualche secondo.'];
+ 'Le 5 auto davanti a lui vanno in tilt: comandi invertiti e schermo che glitcha per qualche secondo.',
+ 'Una scarica elettrica salta da un\'auto all\'altra, fino a 4 auto vicine: il motore si spegne per un attimo e perdono velocità.'];
 const CARS=PILOTS.map((p,i)=>({p:p.p,ui:p.c,fx:p.fx,u:p.u,ud:UD[i],v:p.v[PICK[i]],a:ST[i][0],m:ST[i][1],r:ST[i][2],face:FACES[KEY[i]]}));
 
 export {P,shade,pat,text,car,PILOTS,CARS};

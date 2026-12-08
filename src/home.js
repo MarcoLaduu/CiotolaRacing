@@ -33,7 +33,7 @@ function frame(now){
     const n=CARS.length,giro=n*PASSO;
     for(let i=0;i<n;i++){
       let u=((t-i*PASSO)%giro+giro)%giro;if(u>DURATA)continue;
-      const k=u/DURATA,x=-80+(W+160)*k,y=H/2+12+corsie[i]*1,vib=Math.floor(t*14+i)%2;
+      const k=u/DURATA,x=-80+(W+160)*k,y=H/2+12+corsie[i%corsie.length]*1,vib=Math.floor(t*14+i)%2;
       for(let s=1;s<=4;s++){g.globalAlpha=.08*(5-s);g.fillStyle='#fff0c8';g.fillRect(x-30-s*14,y-9,14,18)}
       g.globalAlpha=1;
       g.save();g.translate(x+4,y+3);g.rotate(Math.PI/2);g.globalAlpha=.35;g.drawImage(ombra[i],-24,-42);g.restore();

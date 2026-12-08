@@ -227,9 +227,18 @@ class Scena extends Phaser.Scene{
         case 'pestone':this.emit(this.E.polvere,e.x,e.y,26);this.emit(this.E.scintille,e.x,e.y,10);for(const vv of this.view){const d=Math.hypot(e.x-vv.c.x,e.y-vv.c.y);if(d<600)this.shake(vv,12-d/60)}break;
         case 'ganasce':this.banner(v,'Ganasce!');break;
         case 'tilt':this.banner(v,'Virus! Comandi invertiti');break;
+        case 'corto':this.cortoFx(e);for(const vv of this.view)if(e.ids&&e.ids.includes(vv.id)){this.banner(vv,'Folgorato!');this.shake(vv,6)}break;
         case 'punto':this.emit(this.E.luccichio,e.x,e.y,10);this.banner(v,'Vaccinato!');break;
       }
     }
+  }
+  cortoFx(e){
+    const g=this.add.graphics().setDepth(8);this.uiCam.ignore(g);
+    let n=0;const lampo=()=>{g.clear();if(n++>8){g.destroy();return}
+      for(let i=1;i<e.pts.length;i++){const[a,b]=[e.pts[i-1],e.pts[i]],seg=8,pts=[a];for(let k=1;k<seg;k++){const t=k/seg,dx=b[1]-a[1],dy=a[0]-b[0],d=Math.hypot(dx,dy)||1,j=(Math.random()-.5)*36;pts.push([a[0]+(b[0]-a[0])*t+dx/d*j,a[1]+(b[1]-a[1])*t+dy/d*j])}pts.push(b);
+        for(const[w,col,al]of[[10,0x2a7de1,.45],[4,0xffe066,1],[2,0xffffff,1]]){g.lineStyle(w,col,al);g.beginPath();g.moveTo(pts[0][0],pts[0][1]);pts.slice(1).forEach(p=>g.lineTo(p[0],p[1]));g.strokePath()}
+        this.emit(this.E.scintille,b[0],b[1],6)}
+      this.time.delayedCall(60,lampo)};lampo();
   }
   mossaFx(e){
     const S=this.sim,c=S.car(e.id);if(!c)return;const i=S.cars.indexOf(c),vis=this.vis[i],col=parseInt(c.k.ui.slice(1),16);
@@ -318,6 +327,7 @@ class Scena extends Phaser.Scene{
       if(c.dead)v.spr.setTint(0x3a3036).setTintMode(M.MULTIPLY);else if(c.flashT>0)v.spr.setTint(0xffffff).setTintMode(M.FILL);
       else if(F.ghost>0)v.spr.setTint(0xdceeff).setTintMode(M.FILL);
       else if(F.tilt>0&&Math.random()<.25)v.spr.setTint(0x39ff14).setTintMode(M.FILL);
+      else if(F.scossa>0&&Math.random()<.4)v.spr.setTint(Math.random()<.5?0xffe066:0x9fe8ff).setTintMode(M.FILL);
       else if(F.vacc>0)v.spr.setTint(0xc8a8ff).setTintMode(M.MULTIPLY);
       else if(F.piatto>0)v.spr.setTint(0xaaaaaa).setTintMode(M.MULTIPLY);
       else v.spr.clearTint();
@@ -334,6 +344,7 @@ class Scena extends Phaser.Scene{
       const au=F.cura>0?0x57d26b:F.immune>0?0x6fe0ff:null;v.aura.setVisible(alive&&au!==null);if(au!==null)v.aura.setPosition(c.x,c.y).setTint(au).setAlpha(.45+.2*Math.sin(S.clock*7));
       if(alive&&F.cura>0&&Math.random()<.15)this.emit(this.E.croci,c.x+(Math.random()-.5)*30,c.y+(Math.random()-.5)*30,1,-90,30);
       if(alive&&F.tilt>0&&Math.random()<.3)this.emit(this.E.codice,c.x+(Math.random()-.5)*36,c.y+(Math.random()-.5)*36,1,90,10);
+      if(alive&&F.scossa>0&&Math.random()<.5)this.emit(this.E.scintille,c.x+(Math.random()-.5)*30,c.y+(Math.random()-.5)*40,1);
       if(alive&&F.vacc>0&&Math.random()<.2)this.emit(this.E.luccichio,c.x,c.y-20,1,-90,60);
       v.sirT-=sdt;v.sir.setVisible(alive&&v.sirT>0);if(v.sirT>0)v.sir.setPosition(c.x,c.y).setTint(Math.floor(S.clock*8)%2?0xff2030:0x3060ff).setAlpha(.9)});
     this.tow.clear();
@@ -359,7 +370,7 @@ class Scena extends Phaser.Scene{
       if(h.icoFor!==c.arma){icona(h.secIco.getContext('2d'),c.arma);h.icoFor=c.arma}
       const w=armaBar(c);h.secBar.style.width=w.v*100+'%';h.secBar.style.background=w.col;h.sec.classList.toggle('over',!!c.over);
       const ok=c.ult>=1;h.ub.style.width=(c.ult*100)+'%';if(h.uOk!==ok){h.uOk=ok;h.ult.classList.toggle('pronta',ok);h.un.textContent=c.k.u+(ok?' · '+(TASTO[v.ctrl]||'PRONTA'):'')}
-      h.fog.style.opacity=c.fx.blind>0?Math.min(1,c.fx.blind/.5)*.9:0;h.gl.classList.toggle('on',c.fx.tilt>0);
+      h.fog.style.opacity=c.fx.blind>0?Math.min(1,c.fx.blind/.4)*.7:0;h.gl.classList.toggle('on',c.fx.tilt>0);
       if(v===this.view[0]&&v.ctrl==='solo'){const b=touchUlt;b.style.setProperty('--u',(c.ult*100)+'%');b.classList.toggle('pronta',ok)}}
     const m=$('mini'),mc=m.getContext('2d'),mw=m.width,mh=m.height,{s,ox,oy}=T.minimap(m,mw,mh);
     mc.clearRect(0,0,mw,mh);mc.strokeStyle='rgba(255,255,255,.75)';mc.lineWidth=3;mc.lineJoin='round';mc.beginPath();pts.forEach(([x,y],i)=>i?mc.lineTo(ox+x*s,oy+y*s):mc.moveTo(ox+x*s,oy+y*s));mc.closePath();mc.stroke();

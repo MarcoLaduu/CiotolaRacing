@@ -17,14 +17,14 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const wrapA=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
 export const NOINPUT={thr:0,brk:0,steer:0,hb:0,fire:0,alt:0,ult:0};
 /* mosse finali: una per pilota, nell'ordine di CARS */
-export const MOSSE=['fumo','blocco','sfera','pestone','calcio','seduta','rimorchio','vaccino','visualizzato','virus'];
+export const MOSSE=['fumo','blocco','sfera','pestone','calcio','seduta','rimorchio','vaccino','visualizzato','virus','corto'];
 /* stati temporanei (secondi): nell'ordine in cui viaggiano in rete */
-export const FX=['blind','ganasce','preso','piatto','giro','cura','traino','vacc','immune','ghost','tilt'];
+export const FX=['blind','ganasce','preso','piatto','giro','cura','traino','vacc','immune','ghost','tilt','scossa'];
 /* valore di ogni punto di statistica: base + punti × passo */
 export const COEF={acc:[220,48],grip:[7,.9],turn:[2.35,.13],hp:[100,9]};
 const ULT_T=60;
 /* bilanciamento: velocità di carica di ogni mossa (1 = circa un minuto) */
-export const CARICA={fumo:2.1,blocco:1.8,sfera:1.15,pestone:1.35,calcio:.7,seduta:.5,rimorchio:1.2,vaccino:.75,visualizzato:.7,virus:1.4};
+export const CARICA={fumo:1.9,blocco:1.8,sfera:1.15,pestone:1.35,calcio:.7,seduta:.5,rimorchio:1.2,vaccino:.75,visualizzato:.7,virus:1.4,corto:1.1};
 
 export class Sim{
   /* racers: [{id, ci, human, arma, nome}] in ordine di griglia (l'ultimo parte dietro) */
@@ -98,7 +98,7 @@ export class Sim{
     if(c.ult<1||c.dead)return 0;
     c.ai.ultWait-=dt;if(c.ai.ultWait>0)return 0;
     const m=MOSSE[c.ci],vic=r=>this.cars.some(o=>o!==c&&!o.dead&&Math.hypot(o.x-c.x,o.y-c.y)<r);
-    const ok={fumo:vic(140),blocco:vic(280),calcio:vic(150),rimorchio:vic(380),seduta:c.hp<c.hpMax*.6,visualizzato:c.hp<c.hpMax*.5}[m];
+    const ok={fumo:vic(140),blocco:vic(280),calcio:vic(150),rimorchio:vic(380),corto:vic(240),seduta:c.hp<c.hpMax*.6,visualizzato:c.hp<c.hpMax*.5}[m];
     if(ok===undefined||ok||c.ai.ultWait<-7){c.ai.ultWait=1+Math.random()*3;return 1}
     return 0;
   }
@@ -114,7 +114,7 @@ export class Sim{
     if(c.fx.vacc>0)steer=clamp(steer+Math.sin(this.clock*2.3+c.ci)*.55,-1,1);
     if(c.flat>0){c.flat-=dt;steer=clamp(steer+Math.sin(this.clock*17)*.45,-1,1)}
     if(c.spikeT>0)c.spikeT-=dt;
-    const fxm=(c.fx.blind>0?.62:1)*(c.fx.tilt>0&&!c.human?.7:1)*(c.fx.ganasce>0?.55:1)*(c.fx.piatto>0?.55:1)*(c.fx.vacc>0?.75:1)*(c.fx.cura>0?1.06:1)*(c.fx.traino>0?.4:1);
+    const fxm=(c.fx.blind>0?.7:1)*(c.fx.tilt>0&&!c.human?.7:1)*(c.fx.ganasce>0?.55:1)*(c.fx.piatto>0?.55:1)*(c.fx.vacc>0?.75:1)*(c.fx.cura>0?1.06:1)*(c.fx.traino>0?.4:1)*(c.fx.scossa>0?.45:1);
     const max=MAXS*(off?.55:1)*c.boost*(c.flat>0?.8:1)*fxm;
     if(inp.thr&&vf<max)vf+=c.st.acc*dt*(1-.35*Math.max(0,vf)/max);
     if(inp.brk)vf-=(vf>0?640:c.st.acc*.7)*dt;
@@ -238,7 +238,7 @@ export class Sim{
     for(const h of this.hz){if(h.dead)continue;h.life-=dt;h.arm-=dt;
       if(h.life<=0){h.dead=true;continue}
       if(h.t==='nube'){const o=this.car(h.owner);if(o&&!o.dead&&h.life>1.5){h.x+=(o.x-h.x)*Math.min(1,3*dt);h.y+=(o.y-h.y)*Math.min(1,3*dt)}
-        for(const c of this.cars)if(c.id!==h.owner&&!c.dead&&Math.hypot(c.x-h.x,c.y-h.y)<h.r)this.malus(c,'blind',1.6);continue}
+        for(const c of this.cars)if(c.id!==h.owner&&!c.dead&&Math.hypot(c.x-h.x,c.y-h.y)<h.r)this.malus(c,'blind',.8);continue}
       if(h.t==='scarpa'){const t=this.car(h.tg);if(t&&h.arm>0){h.x=t.x;h.y=t.y}
         if(h.arm<=0&&!h.hit){h.hit=1;this.e({e:'pestone',x:h.x,y:h.y});
           for(const c of this.cars)if(c.id!==h.owner&&!c.dead&&Math.hypot(c.x-h.x,c.y-h.y)<56&&this.malus(c,'piatto',4.5)){this.hurt(c,15,this.car(h.owner));c.vx*=.2;c.vy*=.2}}
@@ -265,7 +265,7 @@ export class Sim{
     this.e({e:'mossa',id:c.id,m,x:c.x,y:c.y});
     const vicini=r=>this.cars.filter(o=>o!==c&&!o.dead&&Math.hypot(o.x-c.x,o.y-c.y)<r);
     const sparo=(t,tipo,v)=>this.proj.push({id:this.uid++,t:tipo,tg:t.id,x:c.x,y:c.y,a:Math.atan2(t.y-c.y,t.x-c.x),v,t0:0,owner:c.id});
-    if(m==='fumo')this.hz.push({id:this.uid++,t:'nube',x:c.x,y:c.y,r:200,owner:c.id,life:7,arm:0});
+    if(m==='fumo')this.hz.push({id:this.uid++,t:'nube',x:c.x,y:c.y,r:160,owner:c.id,life:5,arm:0});
     else if(m==='blocco')vicini(400).forEach(o=>{if(this.malus(o,'ganasce',5))this.e({e:'ganasce',id:o.id})});
     else if(m==='sfera'){const t=this.bersagli(c,1)[0];if(t)sparo(t,'sfera',650)}
     else if(m==='pestone')this.bersagli(c,3).forEach((t,i)=>this.hz.push({id:this.uid++,t:'scarpa',tg:t.id,x:t.x,y:t.y,owner:c.id,arm:.9+i*.25,life:2+i*.25}));
@@ -276,6 +276,11 @@ export class Sim{
       const t=vv.find(o=>this.prog(o)>me)||vv[0];if(t&&this.malus(t,'traino',7))t.towBy=c.id}
     else if(m==='vaccino'){c.fx.immune=5;for(const k of['ganasce','piatto','vacc','tilt','blind','traino'])c.fx[k]=0;this.bersagli(c,9).forEach(t=>sparo(t,'siringa',600))}
     else if(m==='visualizzato'){c.fx.ghost=4}
+    else if(m==='corto'){const pts=[[c.x,c.y]],ids=[];let da=c;const presi=new Set([c.id]);
+      for(let k=0;k<4;k++){const t=this.cars.filter(o=>!presi.has(o.id)&&!o.dead&&o.fx.ghost<=0&&Math.hypot(o.x-da.x,o.y-da.y)<(k?230:270)).sort((a,b)=>Math.hypot(a.x-da.x,a.y-da.y)-Math.hypot(b.x-da.x,b.y-da.y))[0];
+        if(!t)break;presi.add(t.id);pts.push([t.x,t.y]);
+        if(this.malus(t,'scossa',1.6)){t.vx*=.45;t.vy*=.45;this.hurt(t,10,c);ids.push(t.id)}da=t}
+      this.e({e:'corto',pts,ids})}
     else if(m==='virus')this.bersagli(c,5).forEach(t=>{if(this.malus(t,'tilt',4))this.e({e:'tilt',id:t.id})});
   }
   traina(c,dt){

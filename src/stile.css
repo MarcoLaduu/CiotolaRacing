@@ -87,7 +87,7 @@ button{font:inherit;color:inherit}
 .armabox strong{color:var(--ink)}
 .who-step{font:11px/1.5 'Press Start 2P',monospace;color:var(--acc)}
 .pick{max-width:1280px;margin:0 auto;padding:8px max(4vw,16px) 32px}
-.grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:10px}
+.grid{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:8px}
 .slot{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;background:var(--panel);border:3px solid #000;cursor:pointer;min-height:44px}
 .slot img{width:100%;max-width:64px;aspect-ratio:1}
 .slot span{font-size:18px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -260,7 +260,7 @@ button{font:inherit;color:inherit}
 .hult.pronta{color:var(--acc)}.hult.pronta i{animation:pronta2 .5s steps(2) infinite}
 @keyframes pronta2{50%{border-color:#fff}}
 .vhud.small .hult{font-size:8px;bottom:8px}.vhud.small .hult i{width:110px;height:9px}
-.fog{position:absolute;inset:0;opacity:0;transition:opacity .3s;background:radial-gradient(circle at 50% 50%,rgba(150,210,120,.55),rgba(90,150,70,.9) 70%);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:-1}
+.fog{position:absolute;inset:0;opacity:0;transition:opacity .3s;background:radial-gradient(circle at 50% 50%,rgba(150,210,120,0) 18%,rgba(150,210,120,.45) 40%,rgba(90,150,70,.85) 75%);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);z-index:-1}
 .glitch{position:absolute;inset:0;display:none;z-index:-1;mix-blend-mode:screen;background:repeating-linear-gradient(0deg,rgba(57,255,20,.18) 0 3px,transparent 3px 9px)}
 .glitch.on{display:block;animation:glitch .35s steps(3) infinite}
 @keyframes glitch{0%{transform:translate(0,0);clip-path:inset(10% 0 60% 0)}33%{transform:translate(-8px,3px);clip-path:inset(50% 0 20% 0)}66%{transform:translate(6px,-2px);clip-path:inset(0 0 0 0)}}
@@ -271,3 +271,181 @@ button{font:inherit;color:inherit}
 @media (pointer:coarse){#mini{left:14px;right:auto;top:auto;bottom:108px;width:110px;height:80px}.spd{bottom:auto;top:140px;right:14px;font-size:16px}}
 .hometop .btnMusica{margin-right:auto;font:11px 'Press Start 2P',monospace;background:#16131f;color:#fff;border:3px solid #000;box-shadow:4px 4px 0 #000;padding:10px 12px;cursor:pointer}
 .hometop .btnMusica[aria-pressed="false"]{color:#8a8098}
+
+/* ======================================================================
+   TELEFONO IN ORIZZONTALE: ogni schermata sta tutta in una pagina
+   ====================================================================== */
+@media (orientation:landscape) and (max-height:500px){
+  /* intestazioni compatte */
+  .top{padding:8px 14px 4px;gap:6px 10px;max-width:none}
+  .top h1{font-size:14px}
+  .tright{gap:8px}
+  .top .go,.acct .go{min-height:32px;padding:0 10px;font-size:9px}
+  .coins.big{font-size:18px}
+  .acct{font-size:15px}
+
+  /* schermata iniziale */
+  #home{min-height:100dvh;padding:10px 14px 12px}
+  .logo{font-size:clamp(28px,9vh,56px)}
+  .homenav .go{min-height:42px}
+  .linkpad{min-height:32px;font-size:17px}
+
+  /* --- scelta del pilota --- */
+  #menu:not([hidden]){display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+  #menu .main{flex:1;min-height:0;grid-template-columns:auto minmax(0,1fr);gap:16px;padding:4px 14px 6px;max-width:none;align-items:stretch}
+  #menu .stage{height:100%;width:auto;max-width:none;justify-self:start;border-width:3px;box-shadow:0 0 0 3px var(--car),5px 5px 0 3px #000}
+  .tag{font-size:7px;padding:5px 6px;left:6px;top:6px}
+  #menu .card{gap:6px;min-height:0;justify-content:space-between}
+  .who{gap:12px}
+  .face{width:50px;height:50px;border-width:3px;box-shadow:0 0 0 2px var(--car),4px 4px 0 2px #000}
+  .who h2{font-size:11px}
+  .who .car{font-size:22px;margin-top:2px}
+  .stats{gap:3px}
+  .stat{grid-template-columns:8.2em minmax(0,1fr);gap:8px;font-size:15px}
+  .bar{gap:3px}.bar i{height:10px;border-width:2px}
+  #menu .duo{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:8px}
+  .ult{padding:4px 8px;border-width:2px}
+  .ult b{font-size:7px}
+  .ult strong{font-size:17px}
+  .ult p{font-size:13px;line-height:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .armabox{gap:8px}.armabox canvas{width:48px;height:30px}
+  #menu .btns{gap:10px}
+  #menu .btns .go{min-height:36px;font-size:9px;padding:0 12px}
+  #menu .help{display:none}
+  .who-step{font-size:8px}
+  .pick{padding:0 14px 8px;max-width:none}
+  .grid{grid-template-columns:repeat(11,minmax(0,1fr));gap:5px}
+  .slot{padding:2px;min-height:0;border-width:2px}
+  .slot img{max-width:38px}
+  .slot span{display:none}
+
+  /* --- garage --- */
+  #garage:not([hidden]){display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+  .gwrap{flex:1;min-height:0;padding:4px 14px 10px;gap:6px;max-width:none}
+  .gwrap>.help{display:none}
+  .garmi{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:10px;min-height:0}
+  .arma{padding:6px 8px;gap:3px;border-width:3px;box-shadow:4px 4px 0 #000;min-height:0}
+  .arma.eq{box-shadow:0 0 0 3px var(--ok),4px 4px 0 3px #000}
+  .arma canvas{width:56px;height:35px;border-width:2px}
+  .arma h3{font-size:8px}
+  .arma p{display:none}
+  .arma dl{font-size:14px;line-height:1.05;flex:1}
+  .arma .go{min-height:30px;font-size:8px}
+
+  /* --- online e controller: campi affiancati --- */
+  .padbox{max-width:780px;padding:6px 14px 10px;gap:8px 18px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .padbox>.help,.padbox>.gerr{grid-column:1/-1;font-size:16px}
+  .padbox label{gap:3px;font-size:17px}
+  .padbox input:not([type]),.padbox input[maxlength]{font-size:20px;padding:4px 10px;min-height:40px}
+  .padbox .go{min-height:40px;align-self:end}
+  #onStart .help{margin-bottom:2px}
+  #padJoin .padbox #padJoinBtn{grid-column:1/-1}
+
+  /* lobby online: codice e giocatori a sinistra, scelta del pilota a destra */
+  #onLobby{grid-template-columns:minmax(0,210px) minmax(0,1fr);grid-auto-flow:row dense;align-items:start;gap:6px 18px}
+  #onLobby>*{grid-column:1}
+  #onLobby>.who-step,#onLobby>.padgrid,#onLobby>#onReady{grid-column:2}
+  #onLobby>.help:first-child{grid-column:1;font-size:14px}
+  .code.small{font-size:30px;padding:6px;box-shadow:5px 5px 0 #000;border-width:3px}
+  #onHost{display:grid;gap:6px}
+  #onHost[hidden]{display:none}
+  .tvcpu{font-size:16px}
+
+  /* scelta del pilota sul telefono (online e controller) */
+  .padgrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+  .padgrid button{padding:3px 2px;gap:1px;font-size:12px;min-height:0;border-width:2px}
+  .padgrid img{max-width:40px}
+  .tvlist.small{gap:4px}
+  .tvlist.small li{grid-template-columns:30px minmax(0,1fr) auto;font-size:15px;padding:2px 6px;gap:8px}
+  .tvlist.small li img{width:30px;height:30px}
+  #padLobby .top{padding-bottom:0}
+  #padLobby .padbox{grid-template-columns:minmax(0,1fr) minmax(0,220px);align-items:start}
+  #padLobby .padbox>.who-step,#padLobby .padbox>.padgrid{grid-column:1}
+  #padLobby .padbox>#padReady,#padLobby .padbox>.tvlist{grid-column:2}
+  #padLobby .padbox{grid-auto-flow:row dense}
+  #padLobby .padbox>#padReady{grid-row:1}
+
+  /* modalità TV aperta da un telefono */
+  .tvwrap{padding:4px 14px 10px;gap:18px}
+  .tvcode{gap:4px}
+  .tvcode .help,.tvurl{font-size:16px}
+  .code{font-size:40px}
+  .tvside h2{font-size:12px}
+  .tvlist li{grid-template-columns:36px minmax(0,1fr) auto;font-size:16px;padding:4px 8px;gap:8px;box-shadow:3px 3px 0 #000;border-width:3px}
+  .tvlist li img{width:36px;height:36px}
+
+  /* arrivo e pausa */
+  .ov .box,.finebox{padding:12px 16px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  #menu .top,#garage .top,#online .top,#tv .top,#pad .top{margin:0;width:100%;align-self:stretch}
+  .tvstat{font-size:18px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  #onLobby{grid-auto-flow:row;grid-template-columns:minmax(0,220px) minmax(0,1fr);grid-template-areas:"h w" "c g" "s g" "l g" "o r";align-content:start}
+  #onLobby>*{grid-column:auto}
+  #onLobby>.help:first-child{grid-area:h}
+  #onLobby>#onCodeBig{grid-area:c}
+  #onLobby>#onStat{grid-area:s;font-size:14px;line-height:1}
+  #onLobby>#onList{grid-area:l;align-self:start}
+  #onLobby>#onHost{grid-area:o}
+  #onLobby>.who-step{grid-area:w;align-self:end}
+  #onLobby>#onGrid{grid-area:g}
+  #onLobby>#onReady{grid-area:r;align-self:start}
+  #onLobby .tvcpu{font-size:14px;padding:3px 8px;gap:6px;min-height:0;flex-wrap:nowrap;white-space:nowrap}
+  #onHost .go{min-height:36px}
+  #onHost .help{font-size:13px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  .tvwrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .armabox strong{font-size:15px;line-height:1.05}
+  #menu .card{overflow:hidden}
+  .stat{line-height:1.1}
+  .tvside{gap:8px}
+  .tvcpu{font-size:15px;padding:4px 10px}
+  #tvGo{min-height:40px}
+  #tvHint{font-size:14px}
+}
+@media (orientation:landscape) and (max-height:380px){
+  .face{width:42px;height:42px}
+  .who .car{font-size:19px}
+  .stat{font-size:13px}
+  .bar i{height:8px}
+  .ult strong{font-size:15px}
+  .ult p{font-size:12px}
+  #menu .btns .go{min-height:32px}
+  .slot img{max-width:32px}
+  .garmi{gap:8px}
+  .arma dl{font-size:12px}
+  .arma .go{min-height:26px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  .armabox>div{min-width:0}
+  .armabox strong{font-size:14px;overflow-wrap:anywhere}
+}
+@media (orientation:landscape) and (max-height:500px){
+  .ov.fine{padding:8px 14px;place-items:center}
+  .finebox{gap:8px;padding:0}
+  .finebox h2{font-size:18px}
+  .finegrid{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:18px;align-items:end}
+  .podio{gap:8px}
+  .gradino{gap:3px}
+  .gradino img{width:44px;border-width:3px}
+  .gradino .nm{font-size:15px}
+  .gradino .tm{font-size:12px}
+  .gradino .blocco{font-size:16px;border-width:3px;box-shadow:4px 4px 0 #000}
+  .g1 .blocco{height:clamp(50px,20vh,80px)}.g2 .blocco{height:clamp(36px,14vh,58px)}.g3 .blocco{height:clamp(24px,9vh,40px)}
+  .fineside{gap:8px}
+  .rank{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 6px}
+  .rank li{grid-template-columns:2.2em 24px minmax(0,1fr) auto;gap:6px;padding:2px 6px;font-size:14px;border-width:2px}
+  .rank img{width:24px;height:24px}
+  .rank .n{font-size:8px}
+  .rank .t{font-size:12px}
+  .endcoins{font-size:14px;padding:5px 10px;border-width:3px;box-shadow:4px 4px 0 #000;gap:0}
+  #endOv .btns{gap:8px;flex-wrap:nowrap}
+  #endOv .btns .go{min-height:34px;font-size:8px;padding:0 10px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  .rank li>:nth-child(3){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rank .t{font-size:11px}
+}

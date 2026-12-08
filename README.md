@@ -1,6 +1,6 @@
 # 🏁 CiotolaRacing
 
-Corse in pixel art viste dall'alto, al tramonto, tra amici armati fino ai paraurti. Dieci piloti, dieci auto fatte su misura, armi vere comprate con le monete dei rottami avversari e una mossa finale a testa che non ha alcun senso fisico.
+Corse in pixel art viste dall'alto, al tramonto, tra amici armati fino ai paraurti. Undici piloti, undici auto fatte su misura, armi vere comprate con le monete dei rottami avversari e una mossa finale a testa che non ha alcun senso fisico.
 
 Gioco **vibe coded**: scritto chiacchierando con Claude (Anthropic), una richiesta alla volta.
 
@@ -41,14 +41,15 @@ Ogni auto ha accelerazione, manovrabilità e resistenza diverse, ma la somma dei
 |---|---|---|
 | Gungui | Fumata Verde | Una nube verde che appanna e rallenta chi ci entra |
 | Porcelli | Posto di Blocco | Sirena e ganasce alle auto vicine |
-| Jlavio | Sfera Cattura | Una sfera a ricerca che blocca l'auto davanti |
+| Jlavio | Sfera Cattura | Una sfera a ricerca che blocca l'auto davanti per 3 secondi |
 | Fabrizio | Pestone | Sneaker giganti dal cielo sulle auto davanti |
 | Jollinas | Calcio Rotante | Giro di 360° che scaraventa via chi è intorno |
 | Pino Ketch | Seduta Express | Riparazione completa, poi per qualche secondo più veloce e più resistente |
 | Borighedda | Il Rimorchio | Aggancia un'auto con un cavo a cuori e la tiene dietro |
 | Jimmy | Vaccinazione di Massa | Siringhe a ricerca su chi è davanti, lui immune ai malus |
 | Dm5 | Visualizzato | Diventa un fantasma con due spunte grigie: intoccabile |
-| Marcolino | Virus | Comandi invertiti e schermo in tilt a chi è davanti |
+| Marcolino | Virus | Comandi invertiti e schermo in tilt alle 5 auto davanti |
+| Bubu | Cortocircuito | Una scarica salta da un'auto all'altra (fino a 4): motore spento per un attimo |
 
 Auto e mosse sono state bilanciate simulando migliaia di gare tra computer. I numeri stanno in cima a `src/sim.js`: `COEF` è il valore di ogni punto delle statistiche, `CARICA` è la velocità di carica di ogni mossa.
 

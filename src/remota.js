@@ -2,7 +2,7 @@
    (predizione con la velocità + smussatura) così l'auto si muove fluida anche con 20 aggiornamenti al secondo. */
 import {Sim,FX} from './sim.js';
 
-const IMPORTANTI=new Set(['boom','lap','finish','coin','via','flat','molotov','respawn','mossa','preso','pestone','ganasce','tilt','punto']);
+const IMPORTANTI=new Set(['boom','lap','finish','coin','via','flat','molotov','respawn','mossa','preso','pestone','ganasce','tilt','punto','corto']);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 
 /* --- lato host: impacchetta lo stato --- */
