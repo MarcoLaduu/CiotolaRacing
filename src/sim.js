@@ -24,7 +24,7 @@ export const FX=['blind','ganasce','preso','piatto','giro','cura','traino','vacc
 export const COEF={acc:[220,48],grip:[7,.9],turn:[2.35,.13],hp:[100,9]};
 const ULT_T=60;
 /* bilanciamento: velocità di carica di ogni mossa (1 = circa un minuto) */
-export const CARICA={fumo:1.5,blocco:1.2,sfera:1,pestone:1.35,calcio:.7,seduta:.5,rimorchio:1.8,vaccino:.95,visualizzato:.7,virus:1.4};
+export const CARICA={fumo:2.1,blocco:1.8,sfera:1.15,pestone:1.35,calcio:.7,seduta:.5,rimorchio:1.2,vaccino:.75,visualizzato:.7,virus:1.4};
 
 export class Sim{
   /* racers: [{id, ci, human, arma, nome}] in ordine di griglia (l'ultimo parte dietro) */

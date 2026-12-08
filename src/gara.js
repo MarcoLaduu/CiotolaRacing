@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import {car,CARS} from './auto.js';
 import {Pista} from './pista.js';
 import {Store,icona} from './armi.js';
+import {Musica} from './musica.js';
 import {Sim,CD,BONUS,NOINPUT,MOSSE} from './sim.js';
 
 const T=Pista,{pts}=T;
@@ -10,7 +11,7 @@ const $=id=>document.getElementById(id);
 const play=$('play'),hudsEl=$('huds');
 const DEG=180/Math.PI;
 let game=null,scena=null,cfg=null;
-const api={avvia,avviaSolo,onEsci:null,sim:()=>scena&&scena.sim,chiudi(){if(scena)scena.scene.pause();play.hidden=true;hudsEl.innerHTML='';$('endOv').hidden=true;$('pauseOv').hidden=true}};
+const api={avvia,avviaSolo,onEsci:null,sim:()=>scena&&scena.sim,chiudi(){Musica.vai('menu');if(scena)scena.scene.pause();play.hidden=true;hudsEl.innerHTML='';$('endOv').hidden=true;$('pauseOv').hidden=true}};
 
 /* ---------- comandi da tastiera e touch ---------- */
 const SCHEMI={
@@ -30,13 +31,13 @@ document.querySelectorAll('.touch button').forEach(b=>{
 });
 $('pauseBtn').addEventListener('click',()=>scena&&scena.togglePause());
 $('resume').addEventListener('click',()=>scena&&scena.togglePause());
-function esci(dest){if(scena)scena.scene.pause();play.hidden=true;hudsEl.innerHTML='';if(cfg&&cfg.onEsci)cfg.onEsci(dest);else api.onEsci&&api.onEsci(dest)}
+function esci(dest){Musica.vai('menu');if(scena)scena.scene.pause();play.hidden=true;hudsEl.innerHTML='';if(cfg&&cfg.onEsci)cfg.onEsci(dest);else api.onEsci&&api.onEsci(dest)}
 $('quit').addEventListener('click',()=>esci());$('toMenu').addEventListener('click',()=>esci());$('endGarage').addEventListener('click',()=>esci('garage'));
 $('again').addEventListener('click',()=>cfg.rifai());
 
 /* cfg: {racers:[{id,ci,human,arma,nome}], viewers:[{id,ctrl}], saveFor, rifai} */
 function avvia(c){
-  cfg=c;play.hidden=false;
+  cfg=c;play.hidden=false;Musica.vai('gara');
   for(const s in keys)Object.assign(keys[s],pad());
   $('endOv').hidden=true;$('pauseOv').hidden=true;$('count').textContent='';
   play.classList.toggle('multi',c.viewers.length>1);play.classList.toggle('tv',!!c.tv);
@@ -183,7 +184,7 @@ class Scena extends Phaser.Scene{
     if(this.uiCam)this.uiCam.setSize(W,H);if(this.luce)this.luce.setDisplaySize(W,H);
   }
   paintCar(c,v,t){const x=v.tex.context;x.clearRect(0,0,48,84);x.save();x.translate(4,4);car(x,c.k.v,t);x.restore();v.tex.refresh()}
-  togglePause(){if(this.shown)return;if(cfg.online){$('pauseOv').hidden=!$('pauseOv').hidden;return}this.paused=!this.paused;$('pauseOv').hidden=!this.paused}
+  togglePause(){if(this.shown)return;if(cfg.online){$('pauseOv').hidden=!$('pauseOv').hidden;return}this.paused=!this.paused;Musica.pausa(this.paused);$('pauseOv').hidden=!this.paused}
   emit(E,x,y,n,angDeg,spread){if(angDeg!==undefined)E.setEmitterAngle({min:angDeg-spread,max:angDeg+spread});else E.setEmitterAngle({min:0,max:360});E.emitParticleAt(x,y,n)}
   viewOf(id){return this.view.find(v=>v.id===id)}
   shake(v,k){if(v)v.cam.shake(140,Math.min(.012,.0015*k))}
@@ -365,6 +366,7 @@ class Scena extends Phaser.Scene{
     for(const c of[...S.cars].sort((a,b)=>a.human-b.human)){mc.fillStyle='#000';mc.fillRect(ox+c.x*s-4,oy+c.y*s-4,8,8);mc.fillStyle=c.k.ui;mc.fillRect(ox+c.x*s-3,oy+c.y*s-3,6,6)}
   }
   showResults(){
+    Musica.pausa(true);
     this.shown=true;const S=this.sim,r=S.results(),humans=S.cars.filter(c=>c.human);
     const first=humans.length===1?humans[0]:null;
     $('endTitle').textContent=first?(first.rank===1?'HAI VINTO!':'SEI ARRIVATO '+first.rank+'°'):'VINCE '+r[0].nome.toUpperCase()+'!';

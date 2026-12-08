@@ -1,3 +1,4 @@
+import {Musica} from './musica.js';
 import {P,pat,car,CARS} from './auto.js';
 import {Gara} from './gara.js';
 import {Store} from './armi.js';
@@ -81,7 +82,7 @@ addEventListener('keydown',e=>{
 document.getElementById('go').addEventListener('click',start);
 /* navigazione tra le schermate */
 const home=document.getElementById('home');
-function vai(n){home.hidden=n!=='home';menu.hidden=n!=='menu';Sfondo.modo(n==='home'?'titolo':'velo');window.scrollTo(0,0)}
+function vai(n){Musica.vai('menu');home.hidden=n!=='home';menu.hidden=n!=='menu';Sfondo.modo(n==='home'?'titolo':'velo');window.scrollTo(0,0)}
 const mostraMenu=()=>vai('menu'),mostraHome=()=>vai('home');
 const nascondi=()=>{home.hidden=true;menu.hidden=true;Sfondo.modo('velo')};
 Gara.onEsci=(dest)=>{Sfondo.modo('velo');if(dest==='garage')mostraGarage(mostraMenu);else mostraMenu()};

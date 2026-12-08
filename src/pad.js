@@ -4,6 +4,7 @@ import {Ospite,rid} from './net.js';
 import {Store,icona} from './armi.js';
 import {Account} from './online.js';
 import {BONUS} from './sim.js';
+import {Musica} from './musica.js';
 
 const $=id=>document.getElementById(id);
 const scr=$('pad'),S={join:$('padJoin'),lobby:$('padLobby'),ctrl:$('padCtrl'),fine:$('padFine')};
@@ -13,7 +14,7 @@ const ME=(()=>{try{let v=sessionStorage.getItem('ciotola_pad');if(!v){v='pad-'+r
 
 function mostra(n){for(const x in S)S[x].hidden=x!==n;scr.hidden=false}
 export function apriPad(back,code){
-  onBack=back;mostra('join');
+  onBack=back;mostra('join');Musica.vai(null);
   try{$('padName').value=localStorage.getItem('ciotola_nome')||Store.nome||''}catch(e){}
   if(code)$('padCode').value=code.toUpperCase();
   aggiornaAcc();

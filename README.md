@@ -67,6 +67,10 @@ Porti un'arma sola. Si compra con le monete e si equipaggia dal Garage.
 | Lanciagranate | 150 |
 | Lanciarazzi | 220 |
 
+## Musica
+
+Due brani originali fatti con Suno: "Griglia di partenza" per i menu e "Tre giri, zero cavalleria" per la gara. La musica parte appena il browser lo permette, cioè subito oppure al primo tocco o tasto. Il pulsante ♪ (in alto nella schermata iniziale e nella pausa) la spegne e si ricorda la scelta.
+
 ## Account e salvataggi
 
 Si può giocare senza account: monete e armi restano salvate nel browser. Con l'accesso Google, monete e armi vengono salvate online e ti seguono su ogni dispositivo, anche quando usi il telefono come controller.
@@ -92,6 +96,8 @@ src/auto.js         auto in pixel art e dati dei piloti
 src/facce.js        facce dei piloti in pixel art
 src/pista.js        la pista e la città intorno
 src/orizzontale.js  blocco in orizzontale sui telefoni
+src/musica.js       musica di menu e gara in loop, con pulsante ♪ ON/OFF
+src/audio/          i brani (fatti con Suno)
 src/stile.css       stile di tutte le schermate
 supabase/           script SQL del database
 scripts/deploy.js   pubblicazione su GitHub Pages

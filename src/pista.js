@@ -3,17 +3,19 @@ import {shade} from './auto.js';
 
 export const Pista=(()=>{
 const RW=74, WALL=RW+56, PAD=420;
-const CP=[[400,400],[1300,330],[1800,520],[2500,420],[2720,820],[2520,1220],[2720,1660],[2350,1930],[1700,1820],[1420,1450],[1000,1720],[540,1820],[300,1420],[470,1010],[300,700]];
+const CP=[[400,400],[1300,330],[2000,420],[2700,330],[3300,520],[3450,1000],[3150,1350],[3450,1750],[3350,2350],[2850,2650],[2350,2400],[2250,1850],[2450,1300],[2050,950],[1500,1150],[1650,1650],[1450,2050],[1700,2500],[1250,2800],[700,2700],[350,2300],[550,1850],[300,1400],[500,1000],[300,700]];
 let rs=7;const rnd=()=>{rs|=0;rs=rs+0x6D2B79F5|0;let t=Math.imul(rs^rs>>>15,1|rs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 
-/* curva morbida (Catmull-Rom) */
-const raw=[];const n=CP.length,SUB=26;
+/* curva morbida (Catmull-Rom), poi punti a distanza costante (STEP px) */
+const curva=[];const n=CP.length,SUB=40,STEP=20;
 for(let i=0;i<n;i++){const p0=CP[(i-1+n)%n],p1=CP[i],p2=CP[(i+1)%n],p3=CP[(i+2)%n];
   for(let k=0;k<SUB;k++){const t=k/SUB,t2=t*t,t3=t2*t;
-    raw.push([0,1].map(j=>.5*(2*p1[j]+(-p0[j]+p2[j])*t+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*t2+(-p0[j]+3*p1[j]-3*p2[j]+p3[j])*t3)))}}
+    curva.push([0,1].map(j=>.5*(2*p1[j]+(-p0[j]+p2[j])*t+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*t2+(-p0[j]+3*p1[j]-3*p2[j]+p3[j])*t3)))}}
+const raw=[];{const m=curva.length,d=curva.map((p,i)=>Math.hypot(curva[(i+1)%m][0]-p[0],curva[(i+1)%m][1]-p[1])),L=d.reduce((a,b)=>a+b,0),k=Math.round(L/STEP);
+  let i=0,pos=0;for(let j=0;j<k;j++){const tg=j*L/k;while(pos+d[i]<tg){pos+=d[i];i=(i+1)%m}const t=d[i]?(tg-pos)/d[i]:0,a=curva[i],b=curva[(i+1)%m];raw.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}
 let mx=Infinity,my=Infinity,Mx=-Infinity,My=-Infinity;
 raw.forEach(([x,y])=>{mx=Math.min(mx,x);my=Math.min(my,y);Mx=Math.max(Mx,x);My=Math.max(My,y)});
-const START=22;const pts=raw.map(([x,y])=>[x-mx+PAD,y-my+PAD]);pts.push(...pts.splice(0,START));
+const START=40;const pts=raw.map(([x,y])=>[x-mx+PAD,y-my+PAD]);pts.push(...pts.splice(0,START));
 const N=pts.length,W=Math.ceil(Mx-mx+PAD*2),H=Math.ceil(My-my+PAD*2);
 const ang=pts.map((p,i)=>{const q=pts[(i+1)%N];return Math.atan2(q[1]-p[1],q[0]-p[0])});
 
