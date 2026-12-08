@@ -1,0 +1,128 @@
+# 🏁 CiotolaRacing
+
+Corse in pixel art viste dall'alto, al tramonto, tra amici armati fino ai paraurti. Dieci piloti, dieci auto fatte su misura, armi vere comprate con le monete dei rottami avversari e una mossa finale a testa che non ha alcun senso fisico.
+
+Gioco **vibe coded**: scritto chiacchierando con Claude (Anthropic), una richiesta alla volta.
+
+▶ **Gioca:** https://marcoladuu.github.io/CiotolaRacing/
+
+## Come si gioca
+
+Tre giri, sei o più auto, nessuna regola di cavalleria. Spara, piazza mine, lancia molotov: le auto distrutte esplodono e lasciano monete in pista. Chi le raccoglie le spende in Garage. All'arrivo c'è un bonus in monete in base al piazzamento.
+
+La velocità massima è uguale per tutti. Chi è indietro riceve una piccola spinta e la scia di chi sta davanti, così la gara resta aperta fino all'ultima curva.
+
+## Modalità
+
+- **Da solo**: tu contro le auto del computer.
+- **2 giocatori**: sulla stessa tastiera, a schermo diviso.
+- **Online**: ognuno dal suo dispositivo. Uno crea la stanza e passa il codice di 4 lettere agli altri.
+- **Modalità TV**: il gioco va sulla TV e i telefoni diventano controller (sempre in orizzontale). Lo schermo si divide in base a quanti giocano.
+
+Ogni pilota si sceglie una volta sola per gara: niente doppioni.
+
+## Comandi
+
+| | Tastiera | 2 giocatori: G1 | 2 giocatori: G2 |
+|---|---|---|---|
+| Guida | frecce o WASD | WASD | frecce |
+| Derapata | Spazio | Spazio | Shift destro |
+| Spara | X o K | F | . |
+| Mossa finale | C o L | G | - |
+| Pausa | Esc o P | | |
+
+Sul telefono ci sono i tasti a schermo ◀ ▶, freno, gas, derapata, FUOCO e MOSSA. Nel controller da telefono l'acceleratore può restare automatico.
+
+## Piloti e mosse finali
+
+Ogni auto ha accelerazione, manovrabilità e resistenza diverse, ma la somma dei punti è la stessa per tutti. La mossa finale si carica col tempo, più in fretta se sei indietro, se colpisci o se vieni colpito.
+
+| Pilota | Mossa finale | Cosa fa |
+|---|---|---|
+| Gungui | Fumata Verde | Una nube verde che appanna e rallenta chi ci entra |
+| Porcelli | Posto di Blocco | Sirena e ganasce alle auto vicine |
+| Jlavio | Sfera Cattura | Una sfera a ricerca che blocca l'auto davanti |
+| Fabrizio | Pestone | Sneaker giganti dal cielo sulle auto davanti |
+| Jollinas | Calcio Rotante | Giro di 360° che scaraventa via chi è intorno |
+| Pino Ketch | Seduta Express | Riparazione completa, poi per qualche secondo più veloce e più resistente |
+| Borighedda | Il Rimorchio | Aggancia un'auto con un cavo a cuori e la tiene dietro |
+| Jimmy | Vaccinazione di Massa | Siringhe a ricerca su chi è davanti, lui immune ai malus |
+| Dm5 | Visualizzato | Diventa un fantasma con due spunte grigie: intoccabile |
+| Marcolino | Virus | Comandi invertiti e schermo in tilt a chi è davanti |
+
+Auto e mosse sono state bilanciate simulando migliaia di gare tra computer. I numeri stanno in cima a `src/sim.js`: `COEF` è il valore di ogni punto delle statistiche, `CARICA` è la velocità di carica di ogni mossa.
+
+## Garage
+
+Porti un'arma sola. Si compra con le monete e si equipaggia dal Garage.
+
+| Arma | Prezzo |
+|---|---|
+| Mitragliatrice leggera | gratis |
+| Fucile a pompa | 40 |
+| Mine | 60 |
+| Chiodi | 70 |
+| Molotov | 90 |
+| Mitragliatrice pesante | 120 |
+| Lanciagranate | 150 |
+| Lanciarazzi | 220 |
+
+## Account e salvataggi
+
+Si può giocare senza account: monete e armi restano salvate nel browser. Con l'accesso Google, monete e armi vengono salvate online e ti seguono su ogni dispositivo, anche quando usi il telefono come controller.
+
+## Struttura del progetto
+
+```
+index.html          tutte le schermate (menu, garage, lobby, controller, gara)
+src/main.js         punto di ingresso
+src/home.js         schermata iniziale animata e sfondo dei menu
+src/menu.js         navigazione e scelta del pilota
+src/gara.js         grafica della gara con Phaser 4, HUD, schermo diviso, podio
+src/sim.js          simulazione: fisica, IA, armi, mosse finali, bilanciamento
+src/remota.js       stato della gara inviato in rete e ricostruito dagli ospiti
+src/net.js          collegamento WebRTC diretto, con ripiego tramite Supabase
+src/lobby.js        modalità online
+src/tv.js           modalità TV
+src/pad.js          telefono come controller
+src/garage.js       negozio delle armi
+src/armi.js         armi, icone e salvataggio di monete e armi
+src/online.js       accesso Google con Supabase
+src/auto.js         auto in pixel art e dati dei piloti
+src/facce.js        facce dei piloti in pixel art
+src/pista.js        la pista e la città intorno
+src/orizzontale.js  blocco in orizzontale sui telefoni
+src/stile.css       stile di tutte le schermate
+supabase/           script SQL del database
+scripts/deploy.js   pubblicazione su GitHub Pages
+```
+
+## Sviluppo
+
+Serve Node.js 18 o più recente.
+
+```
+npm install
+npm run dev       # server locale, raggiungibile anche dai telefoni sulla stessa rete
+npm run build     # compila nella cartella docs/
+npm run preview   # prova la versione compilata
+```
+
+## Pubblicazione su GitHub Pages
+
+Il sito viene servito dalla cartella `docs/` del ramo `main` (Settings → Pages → Deploy from a branch → main, /docs).
+
+```
+npm run deploy                  # build, commit e push con data e ora
+npm run deploy -- "messaggio"   # con un messaggio a scelta
+```
+
+Dopo circa un minuto il sito è aggiornato.
+
+Per l'accesso Google, l'indirizzo del sito deve essere tra le Redirect URLs di Supabase (Authentication → URL Configuration).
+
+## Crediti
+
+- Idea, piloti e caos: Marco e la sua ciurma.
+- Sviluppato con l'aiuto di Claude (Anthropic), in pieno vibe coding.
+- Motore grafico: [Phaser](https://phaser.io). Account e stanze online: [Supabase](https://supabase.com). Server TURN: [Metered](https://www.metered.ca).
