@@ -6,7 +6,9 @@ import {ARMI} from './armi.js';
 const TUTTE=ARMI.map(a=>a.id);
 
 const T=Pista,{pts,ang,N,RW,WALL}=T;
-export const MAXS=440;
+export const MAXS=380;
+/* acceleratore automatico: da quale curvatura inizia a rallentare, quanto, e il massimo */
+export const K_AUTO=[.9,.3,.2];
 export const MGS={leggera:{rate:.075,dmg:4,speed:950,life:.55,heat:.065,scl:1},pesante:{rate:.06,dmg:6,speed:1080,life:.55,heat:.085,scl:1.5}};
 export const CD={pompa:.8,mine:1.4,chiodi:4,molotov:3,granate:2.2,razzi:3.5};
 export const BONUS=[15,10,6,3,3,3,3,3,3,3];
@@ -109,6 +111,9 @@ export class Sim{
     const n=T.nearest(c.x,c.y,c.idx);c.idx=n.i;const off=n.d>RW-2;
     if(c.fx.preso>0){c.vx=c.vy=c.vf=c.vs=0;c.thr=c.hb=0;c.off=off;return}
     let steer=clamp(inp.steer||0,-1,1);
+    if(inp.auto&&inp.thr&&!inp.brk){ /* acceleratore automatico: frena da solo prima delle curve strette */
+      const v=Math.hypot(c.vx,c.vy),look=7+Math.floor(v/42),curv=Math.abs(wrapA(ang[(c.idx+look+12)%N]-ang[c.idx]));
+      const k=Math.max(0,curv-K_AUTO[0]);if(k>0&&v>MAXS*c.boost*(1-Math.min(K_AUTO[2],k*K_AUTO[1])))inp={...inp,thr:0}}
     if(c.fx.tilt>0&&c.human)steer=-steer;
     if(c.fx.ganasce>0)steer=clamp(steer+Math.sin(this.clock*11)*.5,-1,1);
     if(c.fx.vacc>0)steer=clamp(steer+Math.sin(this.clock*2.3+c.ci)*.55,-1,1);

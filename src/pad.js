@@ -91,7 +91,7 @@ async function fine(o){
 }
 
 /* comandi */
-function invia(force){if(!os)return;const auto=$('cAuto').checked;const i=[auto&&!k.brk?1:0,k.brk,k.right-k.left,k.hb,k.fire,k.ult];const s=i.join();if(force||s!==last||sendT<=0){os.invia({t:'in',i},true);last=s;sendT=6}}
+function invia(force){if(!os)return;const auto=$('cAuto').checked;const i=[auto&&!k.brk?1:0,k.brk,k.right-k.left,k.hb,k.fire,k.ult,auto?1:0];const s=i.join();if(force||s!==last||sendT<=0){os.invia({t:'in',i},true);last=s;sendT=6}}
 setInterval(()=>{if(!S.ctrl.hidden){sendT--;invia(false)}},33);
 document.querySelectorAll('.cb').forEach(b=>{const n=b.dataset.k;
   const on=e=>{e.preventDefault();k[n]=1;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}invia(true)},off=()=>{k[n]=0;b.classList.remove('on');invia(true)};

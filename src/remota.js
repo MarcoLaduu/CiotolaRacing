@@ -16,8 +16,8 @@ export function istantanea(S){
     e:S.ev.filter(e=>!IMPORTANTI.has(e.e))};
 }
 export const eventiImportanti=S=>S.ev.filter(e=>IMPORTANTI.has(e.e));
-export const comprimiInput=i=>[i.thr?1:0,i.brk?1:0,Math.round((i.steer||0)*100)/100,i.hb?1:0,i.fire?1:0,i.ult?1:0];
-export const espandiInput=i=>({thr:i[0]?1:0,brk:i[1]?1:0,steer:Math.max(-1,Math.min(1,+i[2]||0)),hb:i[3]?1:0,fire:i[4]?1:0,alt:0,ult:i[5]?1:0});
+export const comprimiInput=i=>[i.thr?1:0,i.brk?1:0,Math.round((i.steer||0)*100)/100,i.hb?1:0,i.fire?1:0,i.ult?1:0,i.auto?1:0];
+export const espandiInput=i=>({thr:i[0]?1:0,brk:i[1]?1:0,steer:Math.max(-1,Math.min(1,+i[2]||0)),hb:i[3]?1:0,fire:i[4]?1:0,alt:0,ult:i[5]?1:0,auto:i[6]?1:0});
 
 /* --- lato ospite --- */
 export class SimRemota extends Sim{

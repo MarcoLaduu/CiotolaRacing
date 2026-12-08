@@ -28,7 +28,7 @@ $('tvCpu').addEventListener('input',()=>{$('tvCpuN').textContent=$('tvCpu').valu
 
 function msg(id,o){
   const p=players.get(id);if(!p)return;
-  if(o.t==='in'){const i=o.i||[];inputs[id]={thr:i[0]?1:0,brk:i[1]?1:0,steer:Math.max(-1,Math.min(1,+i[2]||0)),hb:i[3]?1:0,fire:i[4]?1:0,ult:i[5]?1:0};if(i[5])ultP[id]=1;return}
+  if(o.t==='in'){const i=o.i||[];inputs[id]={thr:i[0]?1:0,brk:i[1]?1:0,steer:Math.max(-1,Math.min(1,+i[2]||0)),hb:i[3]?1:0,fire:i[4]?1:0,ult:i[5]?1:0,auto:i[6]?1:0};if(i[5])ultP[id]=1;return}
   if(o.t==='profilo'){Object.assign(p,{nome:(o.nome||p.nome).slice(0,20),arma:o.arma||'leggera',logged:!!o.logged});render();lobby();return}
   if(inGara)return;
   if(o.t==='pilota'){const ci=o.ci|0;if(ci>=0&&ci<CARS.length&&![...players.values()].some(q=>q!==p&&q.ci===ci)){p.ci=ci;p.pronto=false}render();lobby()}
