@@ -44,6 +44,13 @@
   <div class="btns"><button class="go" type="button" data-chiudi>HO CAPITO</button></div>
 </div></div>
 
+<div class="ov" id="nomeOv" hidden><form class="box nomebox" id="nomeForm" role="dialog" aria-labelledby="nomeT">
+  <h2 id="nomeT">Nome del profilo</h2>
+  <label>Come ti vedono gli altri in gara<input id="nomeIn" maxlength="20" autocomplete="nickname" required></label>
+  <p class="gerr" id="nomeErr" hidden></p>
+  <div class="btns"><button class="go" type="submit" id="nomeSalva">SALVA</button><button class="go wh" type="button" id="nomeAnnulla">ANNULLA</button></div>
+</form></div>
+
 <!-- ============ MENU: scelta del pilota ============ -->
 <div id="menu" hidden>
   <header class="top"><h1>SCEGLI IL PILOTA</h1><div class="tright"><div class="coins big"><span class="coin"></span><span id="mcoins">0</span></div><div class="acct" id="acct1"></div><button class="go wh" id="toGarage" type="button">GARAGE</button><button class="go wh" id="mBack" type="button">TORNA</button></div></header>

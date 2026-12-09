@@ -107,11 +107,24 @@ Store.on(aggiornaArma);aggiornaArma();
 const boxes=[document.getElementById('acct0'),document.getElementById('acct1'),document.getElementById('acct2')];
 function render(){
   for(const el of boxes){el.innerHTML='';
-    if(Account.user){const nm=document.createElement('span');nm.className='nm';nm.textContent=Store.nome||Account.user.email||'Profilo';
+    if(Account.user){const nm=document.createElement('button');nm.type='button';nm.className='nm';nm.title='Cambia nome';nm.textContent=(Store.nome||Account.user.email||'Profilo')+' ✎';nm.addEventListener('click',apriNome);
       const out=document.createElement('button');out.className='go wh';out.type='button';out.textContent='ESCI';out.addEventListener('click',()=>Account.logout());
       const sync=document.createElement('span');sync.className='help';sync.textContent=Account.profilo?'online':'…';el.append(nm,sync,out)}
     else{const b=document.createElement('button');b.className='go';b.type='button';const g=document.createElement('span');g.className='g';b.append(g,' ACCEDI');b.title='Accedi con Google';
       b.addEventListener('click',()=>Account.login().catch(e=>alert('Login non riuscito: '+e.message)));el.append(b)}}
 }
 Account.on(render);Store.on(render);
+/* cambio del nome del profilo */
+const ov=document.getElementById('nomeOv'),inp=document.getElementById('nomeIn'),err=document.getElementById('nomeErr'),ok=document.getElementById('nomeSalva');
+function apriNome(){inp.value=Store.nome||'';err.hidden=true;ov.hidden=false;setTimeout(()=>{inp.focus();inp.select()},50)}
+document.getElementById('nomeAnnulla').addEventListener('click',()=>{ov.hidden=true});
+ov.addEventListener('click',e=>{if(e.target===ov)ov.hidden=true});
+document.getElementById('nomeForm').addEventListener('submit',async e=>{
+  e.preventDefault();const n=inp.value.trim();
+  if(n.length<2){err.textContent='Il nome deve avere almeno 2 lettere.';err.hidden=false;return}
+  ok.disabled=true;ok.textContent='…';
+  try{const p=await Account.rpc('cambia_nome',{n});try{localStorage.setItem('ciotola_nome',p.nome)}catch(_){}Account.profilo=p;Account.notify();ov.hidden=true}
+  catch(x){err.textContent='Non sono riuscito a salvare il nome: riprova.';err.hidden=false}
+  finally{ok.disabled=false;ok.textContent='SALVA'}
+});
 }
