@@ -242,7 +242,7 @@ class Scena extends Phaser.Scene{
   }
   mossaFx(e){
     const S=this.sim,c=S.car(e.id);if(!c)return;const i=S.cars.indexOf(c),vis=this.vis[i],col=parseInt(c.k.ui.slice(1),16);
-    for(const vv of this.view)this.banner(vv,vv.id===c.id?c.k.u.toUpperCase()+'!':c.nome+': '+c.k.u+'!');
+    for(const vv of this.view)if(vv.id===c.id)this.banner(vv,c.k.u.toUpperCase()+'!');
     const vo=this.viewOf(c.id);if(vo)vo.cam.flash(200,col>>16,col>>8&255,col&255);
     const f=this.fx[this.fxI++%this.fx.length];f.ring.setVisible(true).setPosition(e.x,e.y).setScale(.3).setAlpha(1).setTint(col);
     this.tweens.add({targets:f.ring,scale:e.m==='calcio'?5.5:4,alpha:0,duration:600,ease:'Cubic.easeOut',onComplete:()=>{f.ring.setVisible(false).clearTint()}});
