@@ -13,8 +13,8 @@
 <meta name="apple-mobile-web-app-title" content="CiotolaRacing">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="./assets/index-CgxerX7Z.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-fwj5ED27.css">
+  <script type="module" crossorigin src="./assets/index-BDL7v0JZ.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-4Ph2TiUf.css">
 </head><body>
 <canvas id="sfondo" aria-hidden="true"></canvas>
 <div id="ruota" role="alert"><div class="tel"></div><strong>RUOTA IL TELEFONO</strong><span>CiotolaRacing si gioca in orizzontale</span></div>
@@ -44,6 +44,13 @@
   <p class="help">Il gioco comparirà con l'icona della ciotola e si aprirà a schermo intero, come un'app.</p>
   <div class="btns"><button class="go" type="button" data-chiudi>HO CAPITO</button></div>
 </div></div>
+
+<div class="ov" id="nomeOv" hidden><form class="box nomebox" id="nomeForm" role="dialog" aria-labelledby="nomeT">
+  <h2 id="nomeT">Nome del profilo</h2>
+  <label>Come ti vedono gli altri in gara<input id="nomeIn" maxlength="20" autocomplete="nickname" required></label>
+  <p class="gerr" id="nomeErr" hidden></p>
+  <div class="btns"><button class="go" type="submit" id="nomeSalva">SALVA</button><button class="go wh" type="button" id="nomeAnnulla">ANNULLA</button></div>
+</form></div>
 
 <!-- ============ MENU: scelta del pilota ============ -->
 <div id="menu" hidden>
