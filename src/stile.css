@@ -532,3 +532,13 @@ body.gasauto .touch .gas{display:none}
   #pauseBtn{transform:scale(.8);transform-origin:top center}
 }
 @media (pointer:coarse) and (max-height:360px){.touch button{width:64px;height:64px;font-size:15px}.touch .fire{width:84px;height:84px}body.gasauto .touch.r{right:108px}body.gasauto .touch .ult{width:84px;height:52px}}
+/* frecce più grandi sul telefono */
+@media (pointer:coarse){
+  .touch.l{gap:14px;left:12px;bottom:12px}
+  .touch.l button{width:104px;height:96px;border-radius:26px;font-size:26px}
+  #mini{bottom:124px}
+}
+@media (pointer:coarse) and (max-height:360px){
+  .touch.l button{width:96px;height:86px;font-size:24px}
+  #mini{bottom:110px;width:80px;height:56px}
+}
