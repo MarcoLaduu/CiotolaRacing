@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>CiotolaRacing</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
@@ -63,7 +63,7 @@
       </div>
       <div class="stats" id="stats"></div>
       <div class="duo"><div class="ult armabox"><canvas class="px" id="armaIco" width="32" height="20"></canvas><div><b>Arma</b><strong id="armaNome"></strong></div></div><div class="ult"><b>Mossa finale</b><strong id="uname"></strong><p id="udesc"></p></div></div>
-      <div class="btns"><button class="go" id="go" type="button">Corri</button><button class="go wh" id="go2" type="button">2 giocatori</button></div>
+      <div class="btns"><button class="go" id="go" type="button">Corri</button><button class="btnDiff" type="button" title="Quanto è bravo e cattivo il computer">COMPUTER: <b>NORMALE</b></button><button class="go wh" id="go2" type="button">2 giocatori</button></div>
       <p class="help">Frecce o WASD guida · Spazio derapa · X o K spara · C o L mossa finale.<br>In 2: G1 = WASD, Spazio, F spara, G mossa · G2 = frecce, Shift destro, . spara, - mossa</p>
     </section>
   </main>
@@ -99,7 +99,7 @@
     <button class="go" id="onReady" type="button" disabled>Pronto!</button>
     <ul class="tvlist small" id="onList"></ul>
     <div id="onHost" hidden>
-      <label class="tvcpu">Auto del computer <input type="range" id="onCpu" min="0" max="9" value="2"> <b id="onCpuN">2</b></label>
+      <label class="tvcpu">Auto del computer <input type="range" id="onCpu" min="0" max="9" value="2"> <b id="onCpuN">2</b></label><button class="btnDiff" type="button" title="Quanto è bravo e cattivo il computer">COMPUTER: <b>NORMALE</b></button>
       <button class="go" id="onGo" type="button" disabled>Via!</button>
       <p class="help">Parte quando tutti sono pronti.</p>
     </div>
@@ -120,7 +120,7 @@
     <section class="tvside">
       <h2>Giocatori</h2>
       <ul class="tvlist" id="tvList"></ul>
-      <label class="tvcpu">Auto del computer <input type="range" id="tvCpu" min="0" max="9" value="3"> <b id="tvCpuN">3</b></label>
+      <label class="tvcpu">Auto del computer <input type="range" id="tvCpu" min="0" max="9" value="3"> <b id="tvCpuN">3</b></label><button class="btnDiff" type="button" title="Quanto è bravo e cattivo il computer">COMPUTER: <b>NORMALE</b></button>
       <button class="go" id="tvGo" type="button" disabled>Via!</button>
       <p class="help" id="tvHint">Servono almeno un giocatore con il pilota scelto e tutti pronti.</p>
     </section>
@@ -174,7 +174,7 @@
   <div class="touch l"><button type="button" data-k="left" aria-label="Sinistra">◀</button><button type="button" data-k="right" aria-label="Destra">▶</button></div>
   <div class="touch r"><button type="button" class="brk" data-k="down" aria-label="Freno">▼</button><button type="button" data-k="hb" aria-label="Freno a mano">↯</button><button type="button" class="gas" data-k="up" aria-label="Acceleratore">▲</button></div>
   <div class="touch f"><button type="button" class="ult" data-k="ult" aria-label="Mossa finale">MOSSA</button><button type="button" class="fire" data-k="fire" aria-label="Spara">FUOCO</button></div>
-  <div class="ov" id="pauseOv" hidden><div class="box"><h2>Pausa</h2><div class="btns"><button class="go" id="resume" type="button">Riprendi</button><button class="go wh" id="quit" type="button">Esci al menu</button><button class="go wh btnMusica" type="button">♪ ON</button></div></div></div>
+  <div class="ov" id="pauseOv" hidden><div class="box"><h2>Pausa</h2><div class="btns"><button class="go" id="resume" type="button">Riprendi</button><button class="go wh" id="quit" type="button">Esci al menu</button><button class="go wh btnMusica" type="button">♪ ON</button><button class="go wh btnAuto" type="button">GAS AUTOMATICO: SÌ</button></div></div></div>
   <div class="ov fine" id="endOv" hidden><div class="finebox"><h2 id="endTitle">Arrivo!</h2><div class="finegrid"><div class="podio" id="podio"></div><div class="fineside"><ol class="rank" id="rank"></ol><div class="endcoins" id="endCoins"></div><div class="btns"><button class="go" id="again" type="button">Rigioca</button><button class="go wh" id="toMenu" type="button">Cambia pilota</button><button class="go wh" id="endGarage" type="button">Garage</button></div></div></div></div></div>
 </div>
 

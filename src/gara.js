@@ -4,7 +4,7 @@ import {car,CARS} from './auto.js';
 import {Pista} from './pista.js';
 import {Store,icona} from './armi.js';
 import {Musica} from './musica.js';
-import {Sim,CD,BONUS,NOINPUT,MOSSE} from './sim.js';
+import {Sim,CD,BONUS,NOINPUT,MOSSE,livelloSalvato} from './sim.js';
 
 const T=Pista,{pts}=T;
 const $=id=>document.getElementById(id);
@@ -21,7 +21,13 @@ const SCHEMI={
 };
 const pad=()=>({up:0,down:0,left:0,right:0,hb:0,fire:0,alt:0,ult:0});
 const keys={solo:pad(),p1:pad(),p2:pad()};
-const toInput=k=>{const u=k.ult||k.ultP;k.ultP=0;return{thr:k.up,brk:k.down,steer:k.right-k.left,hb:k.hb,fire:k.fire,alt:k.alt,ult:u}};
+/* sul telefono l'acceleratore è automatico (si spegne dalla pausa): tu sterzi, freni e spari */
+const TOUCH=matchMedia('(pointer:coarse)').matches;
+let gasAuto=(()=>{try{return localStorage.getItem('ciotola_gasauto')!=='0'}catch(e){return true}})();
+function mostraGas(){document.body.classList.toggle('gasauto',TOUCH&&gasAuto);document.querySelectorAll('.btnAuto').forEach(b=>b.textContent='GAS AUTOMATICO: '+(gasAuto?'SÌ':'NO'))}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.btnAuto')){gasAuto=!gasAuto;try{localStorage.setItem('ciotola_gasauto',gasAuto?'1':'0')}catch(_){}mostraGas()}});
+mostraGas();
+const toInput=k=>{const u=k.ult||k.ultP;k.ultP=0;const auto=TOUCH&&gasAuto&&k===keys.solo;return{thr:auto?(k.down?0:1):k.up,brk:k.down,steer:k.right-k.left,hb:k.hb,fire:k.fire,alt:k.alt,ult:u,auto:auto?1:0}};
 function onKey(e,v){if(play.hidden)return;let used=false;for(const s in SCHEMI){const a=SCHEMI[s][e.code];if(a){keys[s][a]=v;if(a==='ult'&&v)keys[s].ultP=1;used=true}}if(used)e.preventDefault()}
 addEventListener('keydown',e=>{onKey(e,1);if(!play.hidden&&(e.code==='Escape'||e.code==='KeyP'))scena&&scena.togglePause()});
 addEventListener('keyup',e=>onKey(e,0));
@@ -115,7 +121,7 @@ class Scena extends Phaser.Scene{
     scena=this;
     makeTextures(this);
     this.events.once('shutdown',()=>{this.scale.off('resize',this.onResize,this)});
-    this.sim=cfg.sim||new Sim({racers:cfg.racers,laps:3});
+    this.sim=cfg.sim||new Sim({racers:cfg.racers,laps:3,diff:livelloSalvato()});
     const world=[];const add=o=>{world.push(o);return o};this.add_=add;
     add(this.add.image(0,0,'mondo').setOrigin(0).setDepth(0));
     this.segni=add(this.add.renderTexture(0,0,T.W,T.H).setOrigin(0).setDepth(1));this.segniDirty=false;
@@ -179,7 +185,7 @@ class Scena extends Phaser.Scene{
   }
   onResize(){
     const W=this.scale.width,H=this.scale.height,rects=griglia(this.view.length,W,H);
-    this.view.forEach((v,i)=>{const r=rects[i];v.cam.setViewport(r.x,r.y,r.w,r.h);v.zoom=Math.max(.55,Math.min(r.w,r.h)/400);if(this.sim&&this.sim.state!=='count')v.cam.setZoom(v.zoom);
+    this.view.forEach((v,i)=>{const r=rects[i];v.cam.setViewport(r.x,r.y,r.w,r.h);v.zoom=Math.max(.5,Math.min(r.w,r.h)/(TOUCH&&Math.min(r.w,r.h)<520?500:400));if(this.sim&&this.sim.state!=='count')v.cam.setZoom(v.zoom);
       Object.assign(v.hud.el.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});v.hud.el.classList.toggle('small',r.w<520||r.h<330)});
     if(this.uiCam)this.uiCam.setSize(W,H);if(this.luce)this.luce.setDisplaySize(W,H);
   }

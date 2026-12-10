@@ -21,6 +21,8 @@ La velocità massima è uguale per tutti. Chi è indietro riceve una piccola spi
 
 Ogni pilota si sceglie una volta sola per gara: niente doppioni.
 
+Il computer ha tre livelli, da scegliere col pulsante **COMPUTER** (nella scelta del pilota, nella stanza online e in modalità TV): **facile**, **normale** (traiettoria ideale, sorpassi, armi mirate, mosse al momento giusto) e **cattivo** (in più frena all'ultimo, sperona, punta prima i giocatori e chi è in testa, piazza mine e chiodi prima delle curve).
+
 ## Comandi
 
 | | Tastiera | 2 giocatori: G1 | 2 giocatori: G2 |
@@ -84,7 +86,7 @@ src/main.js         punto di ingresso
 src/home.js         schermata iniziale animata e sfondo dei menu
 src/menu.js         navigazione e scelta del pilota
 src/gara.js         grafica della gara con Phaser 4, HUD, schermo diviso, podio
-src/sim.js          simulazione: fisica, IA, armi, mosse finali, bilanciamento
+src/sim.js          simulazione: fisica, IA (3 livelli), armi, mosse finali, bilanciamento
 src/remota.js       stato della gara inviato in rete e ricostruito dagli ospiti
 src/net.js          collegamento WebRTC diretto, con ripiego tramite Supabase
 src/lobby.js        modalità online
@@ -96,6 +98,7 @@ src/online.js       accesso Google con Supabase
 src/auto.js         auto in pixel art e dati dei piloti
 src/facce.js        facce dei piloti in pixel art
 src/pista.js        la pista e la città intorno
+src/livello.js      pulsante del livello del computer
 src/orizzontale.js  blocco in orizzontale sui telefoni
 src/musica.js       musica di menu e gara in loop, con pulsante ♪ ON/OFF
 src/audio/          i brani (fatti con Suno)

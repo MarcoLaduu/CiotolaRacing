@@ -25,21 +25,29 @@ export const FX=['blind','ganasce','preso','piatto','giro','cura','traino','vacc
 /* valore di ogni punto di statistica: base + punti × passo */
 export const COEF={acc:[220,48],grip:[7,.9],turn:[2.35,.13],hp:[100,9]};
 const ULT_T=60;
+/* livelli del computer */
+export const LIVELLI={
+  facile: {nome:'FACILE', skill:[.90,.98],linea:0,frenata:.55,cap:.5, mira:.12,armi:0,urto:0,schiva:0,ult:0},
+  normale:{nome:'NORMALE',skill:[.96,1.0],linea:1,frenata:.48,cap:.46,mira:.15,armi:1,urto:0,schiva:1,ult:1},
+  cattivo:{nome:'CATTIVO',skill:[.99,1.02],linea:1,frenata:.42,cap:.42,mira:.2,armi:2,urto:1,schiva:1,ult:2},
+};
+export function livelloSalvato(){try{const l=localStorage.getItem('ciotola_diff');if(LIVELLI[l])return l}catch(e){}return 'normale'}
 /* bilanciamento: velocità di carica di ogni mossa (1 = circa un minuto) */
-export const CARICA={fumo:1.9,blocco:1.8,sfera:1.15,pestone:1.35,calcio:.7,seduta:.5,rimorchio:1.2,vaccino:.75,visualizzato:.7,virus:1.4,corto:1.1};
+export const CARICA={fumo:2.3,blocco:1.9,sfera:1.3,pestone:1.6,calcio:.7,seduta:.5,rimorchio:1,vaccino:.6,visualizzato:.55,virus:1.4,corto:1.1};
 
 export class Sim{
   /* racers: [{id, ci, human, arma, nome}] in ordine di griglia (l'ultimo parte dietro) */
-  constructor({racers,laps=3}){
+  constructor(o){const {racers,laps=3}=o;
     this.laps=laps;this.state='count';this.countT=3.6;this.raceT=0;this.clock=0;this.slowT=0;this.uid=1;
     this.bullets=[];this.proj=[];this.hz=[];this.coins=[];this.ev=[];
+    this.diff=LIVELLI[o.diff]?o.diff:'normale';
     this.cars=racers.map((r,slot)=>this.newCar(r,slot));
   }
   newCar(r,slot){
     const k=CARS[r.ci],i=(N-4-(slot>>1)*5+N)%N,p=pts[i],a=ang[i],o=(slot%2?1:-1)*30;
     const C=COEF,st={acc:C.acc[0]+k.a*C.acc[1],grip:C.grip[0]+k.m*C.grip[1],turn:C.turn[0]+k.m*C.turn[1],hp:C.hp[0]+k.r*C.hp[1]};
-    return{id:r.id,ci:r.ci,k,human:!!r.human,nome:r.nome||k.p,x:p[0]-Math.sin(a)*o-Math.cos(a)*6,y:p[1]+Math.cos(a)*o-Math.sin(a)*6,a,vx:0,vy:0,vf:0,vs:0,idx:i,lap:0,cp:0,done:false,ft:0,st,
-      ai:{ultWait:1+Math.random()*3,skill:.9+Math.random()*.08,off:(Math.random()*2-1)*28,ph:Math.random()*9,fireCool:2+Math.random()*2,altCool:3+Math.random()*3},
+    return{id:r.id,ci:r.ci,k,hw:k.hw,hl:k.hl,human:!!r.human,nome:r.nome||k.p,x:p[0]-Math.sin(a)*o-Math.cos(a)*6,y:p[1]+Math.cos(a)*o-Math.sin(a)*6,a,vx:0,vy:0,vf:0,vs:0,idx:i,lap:0,cp:0,done:false,ft:0,st,
+      ai:{L:LIVELLI[this.diff],ultWait:1+Math.random()*3,skill:LIVELLI[this.diff].skill[0]+Math.random()*(LIVELLI[this.diff].skill[1]-LIVELLI[this.diff].skill[0]),cattivo:Math.random()<.6,off:(Math.random()*2-1)*28,ph:Math.random()*9,fireCool:2+Math.random()*2,altCool:3+Math.random()*3},
       ...armaCar(r.arma||(r.human?'leggera':TUTTE[Math.random()*TUTTE.length|0])),
       secT:1.5,flat:0,ult:0,car:CARICA[MOSSE[r.ci]]||1,fx:Object.fromEntries(FX.map(k=>[k,0])),towBy:null,spikeT:0,boost:1,slip:false,best:0,lapStart:0,rank:1,hpMax:st.hp,hp:st.hp,heat:0,over:false,fireT:0,muzT:0,flashT:0,dead:false,deadT:0,inv:0,kills:0,coins:0,thr:0,hb:0,off:false,shot:0};
   }
@@ -76,7 +84,7 @@ export class Sim{
   }
 
   /* ---------- guida del computer ---------- */
-  aiInput(c,dt){
+  aiFacile(c,dt){
     const spd=Math.hypot(c.vx,c.vy),look=7+Math.floor(spd/42),ti=(c.idx+look)%N,p=pts[ti],a=ang[ti];
     const off=c.ai.off+Math.sin(this.clock*.4+c.ai.ph)*16;
     const tx=p[0]-Math.sin(a)*off,ty=p[1]+Math.cos(a)*off;
@@ -94,9 +102,9 @@ export class Sim{
     let steer=clamp(da*3.2,-1,1);
     if(c.fx.blind>0)steer=clamp(steer+Math.sin(this.clock*5+c.ai.ph)*.9,-1,1);
     if(c.fx.tilt>0)steer=clamp(steer+Math.sin(this.clock*4.1+c.ai.ph)*1,-1,1);
-    return{thr:spd<want?1:0,brk:spd>want*1.12?1:0,steer,hb:0,fire:c.pri?fire:alt,ult:this.aiUlt(c,dt)};
+    return{thr:spd<want?1:0,brk:spd>want*1.12?1:0,steer,hb:0,fire:c.pri?fire:alt,ult:this.aiUlt0(c,dt)};
   }
-  aiUlt(c,dt){
+  aiUlt0(c,dt){
     if(c.ult<1||c.dead)return 0;
     c.ai.ultWait-=dt;if(c.ai.ultWait>0)return 0;
     const m=MOSSE[c.ci],vic=r=>this.cars.some(o=>o!==c&&!o.dead&&Math.hypot(o.x-c.x,o.y-c.y)<r);
@@ -104,6 +112,66 @@ export class Sim{
     if(ok===undefined||ok||c.ai.ultWait<-7){c.ai.ultWait=1+Math.random()*3;return 1}
     return 0;
   }
+  /* computer NORMALE e CATTIVO: traiettoria ideale, sorpassi, schivate, armi mirate, speronate */
+  aiInput(c,dt){
+    const L=c.ai.L;if(!L.linea)return this.aiFacile(c,dt);
+    const spd=Math.hypot(c.vx,c.vy),look=7+Math.floor(spd/42),ti=(c.idx+look)%N,p=pts[ti],a=ang[ti];
+    const sx=-Math.sin(a),sy=Math.cos(a),lat=(x,y)=>(x-p[0])*sx+(y-p[1])*sy;
+    const sN=wrapA(ang[ti]-ang[c.idx]),sF=wrapA(ang[(ti+22)%N]-ang[ti]),lim=RW-24;
+    /* traiettoria: largo prima della curva, dentro all'apice, poi riapre */
+    let off=clamp(sN*130-sF*75,-lim,lim)+c.ai.off*.2;
+    const fx=Math.cos(c.a),fy=Math.sin(c.a);
+    /* schiva mine, chiodi e fuoco sulla sua strada */
+    for(const h of this.hz){if(h.t!=='mina'&&h.t!=='chiodi'&&h.t!=='fuoco')continue;if(h.owner===c.id&&h.t!=='fuoco')continue;
+      const dx=h.x-c.x,dy=h.y-c.y,al=dx*fx+dy*fy;if(al<0||al>280)continue;
+      const lh=lat(h.x,h.y),w=(h.r||26)+22;if(Math.abs(lh-off)<w)off=clamp(lh+(lh>off?-w:w),-lim,lim)}
+    /* sorpasso o speronata */
+    let prey=null;
+    for(const o of this.cars){if(o===c||o.dead||o.fx.ghost>0)continue;const dx=o.x-c.x,dy=o.y-c.y,al=dx*fx+dy*fy,d=Math.hypot(dx,dy);
+      if(L.urto&&(c.ai.cattivo||o.human)&&d<90&&Math.abs(al)<45&&!c.fx.preso){if(!prey||o.human)prey=o;continue}
+      if(al>20&&al<150&&d<160){const lo=lat(o.x,o.y);if(Math.abs(lo-off)<38)off=clamp(lo+(lo>0?-50:50),-lim,lim)}}
+    if(prey)off=clamp(lat(prey.x,prey.y),-lim,lim);
+    const tx=p[0]+sx*off,ty=p[1]+sy*off;
+    const da=wrapA(Math.atan2(ty-c.y,tx-c.x)-c.a);
+    const curv=Math.abs(wrapA(ang[(c.idx+look+12)%N]-ang[c.idx]));
+    const want=MAXS*c.ai.skill*c.boost*(1-Math.min(L.cap,curv*L.frenata));
+    /* armi */
+    let fire=0,alt=0;
+    const mira=(o,t)=>{const px=o.x+(o.vx-c.vx)*t-c.x,py=o.y+(o.vy-c.vy)*t-c.y;return{d:Math.hypot(px,py),ad:Math.abs(wrapA(Math.atan2(py,px)-c.a))}};
+    const bersagli=this.cars.filter(o=>o!==c&&!o.dead&&o.fx.ghost<=0&&o.inv<=0);
+    if(L.armi>1)bersagli.sort((x,y)=>(y.human-x.human)||(x.rank-y.rank)); /* il cattivo punta prima i giocatori e chi è in testa */
+    if(c.pri){const MG=MGS[c.pri]||MGS.leggera;
+      if(!(L.armi>1&&c.heat>.8))for(const o of bersagli){const d0=Math.hypot(o.x-c.x,o.y-c.y),m=mira(o,d0/MG.speed);if(m.d<MG.speed*MG.life*.9&&m.ad<L.mira*(o.human&&L.armi>1?1.4:1)){fire=1;break}}}
+    else if(c.sec&&c.secT<=0){c.ai.altCool-=dt;if(c.ai.altCool<=0){
+      const curvaAvanti=Math.abs(wrapA(ang[(c.idx+30)%N]-ang[c.idx]))>.45;
+      for(const o of bersagli){const dx=o.x-c.x,dy=o.y-c.y,d=Math.hypot(dx,dy),ad=Math.abs(wrapA(Math.atan2(dy,dx)-c.a));
+        const ok={pompa:()=>d<170&&ad<.45,
+          mine:()=>ad>2.5&&(d<260||(L.armi>1&&curvaAvanti&&d<420)),
+          chiodi:()=>ad>2.5&&(d<280||(L.armi>1&&curvaAvanti&&d<450)),
+          molotov:()=>{const m=mira(o,.55);return m.d>110&&m.d<360&&m.ad<.3},
+          granate:()=>{const m=mira(o,.6);return m.d>140&&m.d<390&&m.ad<.3},
+          razzi:()=>d<650&&ad<.35}[c.sec];
+        if(ok&&ok()){alt=1;c.ai.altCool=L.armi>1?.2+Math.random()*.4:.4+Math.random()*.9;break}}}}
+    let steer=clamp(da*3.4,-1,1);
+    if(c.fx.blind>0)steer=clamp(steer+Math.sin(this.clock*5+c.ai.ph)*.9,-1,1);
+    if(c.fx.tilt>0)steer=clamp(steer+Math.sin(this.clock*4.1+c.ai.ph)*1,-1,1);
+    return{thr:spd<want?1:0,brk:spd>want*1.1?1:0,steer,hb:0,fire:c.pri?fire:alt,ult:this.aiUlt(c,dt)};
+  }
+  /* quando usare la mossa finale */
+  aiUlt(c,dt){
+    if(!c.ai.L.ult)return this.aiUlt0(c,dt);
+    if(c.ult<1||c.dead)return 0;
+    c.ai.ultWait-=dt;if(c.ai.ultWait>0)return 0;
+    const m=MOSSE[c.ci],me=this.prog(c),D=o=>Math.hypot(o.x-c.x,o.y-c.y),altri=this.cars.filter(o=>o!==c&&!o.dead&&o.fx.ghost<=0);
+    const vicini=r=>altri.filter(o=>D(o)<r).length,davanti=r=>altri.filter(o=>this.prog(o)>me&&D(o)<r).length,dietro=r=>altri.filter(o=>this.prog(o)<me&&D(o)<r).length;
+    const minaccia=this.proj.some(p=>p.owner!==c.id&&(p.tg===c.id||(p.t==='razzo'&&Math.hypot(p.x-c.x,p.y-c.y)<260)));
+    const ok={fumo:dietro(180)>=1||vicini(150)>=2,blocco:vicini(380)>=2||davanti(320)>=1,sfera:davanti(520)>=1,pestone:davanti(700)>=1,
+      calcio:vicini(150)>=2||(vicini(130)>=1&&c.ai.ultWait<-4),seduta:c.hp<c.hpMax*.5||c.flat>0,rimorchio:davanti(420)>=1,
+      vaccino:davanti(900)>=2,visualizzato:minaccia||c.hp<c.hpMax*.4,virus:davanti(800)>=2||(davanti(600)>=1&&c.ai.ultWait<-6),corto:vicini(260)>=2||(vicini(240)>=1&&c.ai.ultWait<-6)}[m];
+    if(ok||c.ai.ultWait<-14){c.ai.ultWait=.5+Math.random()*1.5;return 1}
+    return 0;
+  }
+
   /* ---------- fisica ---------- */
   phys(c,inp,dt){
     const fx=Math.cos(c.a),fy=Math.sin(c.a);
@@ -141,16 +209,32 @@ export class Sim{
       if(c.lap<this.laps)this.e({e:'lap',id:c.id,lap:c.lap});
       if(c.lap>=this.laps&&!c.done){c.done=true;c.ft=this.raceT;this.e({e:'finish',id:c.id,rank:c.rank})}}
   }
+  /* collisioni tra auto: rettangoli orientati come la carrozzeria (separating axis test) */
   collide(){
     const cs=this.cars;
-    for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++){
-      const A=cs[i],B=cs[j];if(A.dead||B.dead||A.fx.ghost>0||B.fx.ghost>0||A.towBy===B.id||B.towBy===A.id)continue;const dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy),R=34;
-      if(d>0&&d<R){const nx=dx/d,ny=dy/d,push=(R-d)/2;A.x-=nx*push;A.y-=ny*push;B.x+=nx*push;B.y+=ny*push;
-        const rv=(B.vx-A.vx)*nx+(B.vy-A.vy)*ny;
-        if(rv<0){const imp=-1.35*rv/2;A.vx-=imp*nx;A.vy-=imp*ny;B.vx+=imp*nx;B.vy+=imp*ny;
-          if(-rv>50){const x=A.x+nx*R/2,y=A.y+ny*R/2;this.e({e:'spark',x,y,n:6+(-rv/25|0),a:Math.atan2(nx,-ny)});this.e({e:'spark',x,y,n:4,a:Math.atan2(-nx,ny)});
-            this.e({e:'shake',id:A.id,k:-rv/30});this.e({e:'shake',id:B.id,k:-rv/30});
-            if(-rv>160){this.hurt(A,(-rv-160)/22,B);this.hurt(B,(-rv-160)/22,A)}}}}
+    for(let it=0;it<6;it++)for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++){
+      const A=cs[i],B=cs[j];if(A.dead||B.dead||A.fx.ghost>0||B.fx.ghost>0||A.towBy===B.id||B.towBy===A.id)continue;
+      const dx=B.x-A.x,dy=B.y-A.y;if(dx*dx+dy*dy>(A.hl+B.hl)**2)continue;
+      const ax=[Math.cos(A.a),Math.sin(A.a)],bx=[Math.cos(B.a),Math.sin(B.a)];
+      const assi=[ax,[-ax[1],ax[0]],bx,[-bx[1],bx[0]]];
+      let best=1e9,nx=0,ny=0,ok=true;
+      for(const[ux,uy]of assi){
+        const ra=A.hl*Math.abs(ax[0]*ux+ax[1]*uy)+A.hw*Math.abs(-ax[1]*ux+ax[0]*uy);
+        const rb=B.hl*Math.abs(bx[0]*ux+bx[1]*uy)+B.hw*Math.abs(-bx[1]*ux+bx[0]*uy);
+        const dist=dx*ux+dy*uy,ov=ra+rb-Math.abs(dist);
+        if(ov<=0){ok=false;break}
+        if(ov<best){best=ov;const sg=dist<0?-1:1;nx=ux*sg;ny=uy*sg}
+      }
+      if(!ok)continue;
+      const push=best/2+.05;A.x-=nx*push;A.y-=ny*push;B.x+=nx*push;B.y+=ny*push;
+      const rv=(B.vx-A.vx)*nx+(B.vy-A.vy)*ny;
+      if(rv<0&&it===0){const imp=-1.35*rv/2;A.vx-=imp*nx;A.vy-=imp*ny;B.vx+=imp*nx;B.vy+=imp*ny;
+        /* un colpo di lato fa girare un po' l'auto */
+        const yaw=(o,sg)=>{const f=[Math.cos(o.a),Math.sin(o.a)],cr=(f[0]*ny-f[1]*nx)*sg;o.a+=cr*Math.min(.12,-rv/2600)};
+        yaw(A,-1);yaw(B,1);
+        if(-rv>50){const x=(A.x+B.x)/2,y=(A.y+B.y)/2;this.e({e:'spark',x,y,n:6+(-rv/25|0),a:Math.atan2(nx,-ny)});this.e({e:'spark',x,y,n:4,a:Math.atan2(-nx,ny)});
+          this.e({e:'shake',id:A.id,k:-rv/30});this.e({e:'shake',id:B.id,k:-rv/30});
+          if(-rv>160){this.hurt(A,(-rv-160)/22,B);this.hurt(B,(-rv-160)/22,A)}}}
     }
   }
   /* ---------- armi ---------- */

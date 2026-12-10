@@ -181,6 +181,6 @@ const UD=['Intorno a lui si alza una nube di fumo verde: chi ci entra vede appan
  'Sparisce come nei gruppi WhatsApp: diventa un fantasma con due spunte grigie, attraversa le auto e nessuno può colpirlo.',
  'Le 5 auto davanti a lui vanno in tilt: comandi invertiti e schermo che glitcha per qualche secondo.',
  'Una scarica elettrica salta da un\'auto all\'altra, fino a 4 auto vicine: il motore si spegne per un attimo e perdono velocità.'];
-const CARS=PILOTS.map((p,i)=>({p:p.p,ui:p.c,fx:p.fx,u:p.u,ud:UD[i],v:p.v[PICK[i]],a:ST[i][0],m:ST[i][1],r:ST[i][2],face:FACES[KEY[i]]}));
+const CARS=PILOTS.map((p,i)=>({p:p.p,ui:p.c,fx:p.fx,u:p.u,ud:UD[i],v:p.v[PICK[i]],hw:SH[p.v[PICK[i]].shape].w/2,hl:SH[p.v[PICK[i]].shape].l/2,a:ST[i][0],m:ST[i][1],r:ST[i][2],face:FACES[KEY[i]]}));
 
 export {P,shade,pat,text,car,PILOTS,CARS};
