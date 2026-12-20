@@ -54,6 +54,8 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 export const Musica={
   vai(n){voglio=n;pausa=false;if(ctx){suona(n);volume()}},
   pausa(v){pausa=!!v;volume()},
+  /* per gli effetti sonori: stesso contesto e stessa uscita, così il tasto ♪ spegne anche loro */
+  uscita(){return ctx&&master?{ctx,out:master}:null},
   muto(v){muto=!!v;try{localStorage.setItem('ciotola_muto',muto?'1':'0')}catch(e){}aggiornaBottoni();volume(.2)},
 };
 aggiornaBottoni();

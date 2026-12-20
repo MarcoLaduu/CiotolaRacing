@@ -25,13 +25,17 @@ Il computer ha tre livelli, da scegliere col pulsante **COMPUTER** (nella scelta
 
 ## Comandi
 
-| | Tastiera | 2 giocatori: G1 | 2 giocatori: G2 |
-|---|---|---|---|
-| Guida | frecce o WASD | WASD | frecce |
-| Derapata | Spazio | Spazio | Shift destro |
-| Spara | X o K | F | . |
-| Mossa finale | C o L | G | - |
-| Pausa | Esc o P | | |
+| | Tastiera | 2 giocatori: G1 | 2 giocatori: G2 | Controller |
+|---|---|---|---|---|
+| Guida | frecce o WASD | WASD | frecce | levetta sinistra o croce, A o RT gas, B o LT freno |
+| Derapata | Spazio | Spazio | Shift destro | X o LB |
+| Spara | X o K | F | . | RB |
+| Mossa finale | C o L | G | - | Y |
+| Pausa | Esc o P | | | Start |
+
+Tieni la derapata in curva: quando lasci parte un mini-turbo. Le scintille sulle ruote diventano arancioni quando il turbo è carico, azzurre quando è al massimo.
+
+Con un controller collegato si gioca anche nei menu: croce o levetta per spostarsi, A per confermare, B per tornare indietro. In 2 giocatori il primo controller è G1, il secondo G2.
 
 Sul telefono ci sono i tasti a schermo ◀ ▶, freno, gas, derapata, FUOCO e MOSSA. Nel controller da telefono l'acceleratore può restare automatico.
 

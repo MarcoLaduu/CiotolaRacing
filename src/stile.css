@@ -191,10 +191,11 @@ button{font:inherit;color:inherit}
 .vhud.small .bars{width:80px}.vhud.small .hsec i{width:50px}.vhud.small .spd{font-size:14px;right:8px;bottom:8px}
 .vhud.small .banner{font-size:10px;top:30%}
 #play.multi .vhud .spd{right:auto;left:14px}
+#play.multi .vhud.dx .spd{left:auto;right:14px}
 #mini{position:absolute;left:14px;bottom:14px;width:170px;height:124px;border:4px solid #000;background:rgba(22,19,31,.75);box-shadow:6px 6px 0 #000}
-#play.multi #mini{left:50%;bottom:8px;transform:translateX(-50%);width:120px;height:88px}
+#play.multi #mini{left:var(--mx,50%);bottom:8px;transform:translateX(-50%);width:120px;height:88px}
 .pause{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:44px;height:44px;border:3px solid #000;background:var(--panel);color:var(--ink);font:12px 'Press Start 2P',monospace;cursor:pointer;box-shadow:3px 3px 0 #000}
-#play.multi .pause{top:auto;bottom:104px}
+#play.multi .pause{top:auto;bottom:104px;left:var(--mx,50%)}
 .count{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:clamp(48px,14vw,120px)/1 'Press Start 2P',monospace;color:var(--acc);text-shadow:6px 6px 0 var(--red),12px 12px 0 #000}
 .count.pop{animation:pop .6s ease-out}
 .touch{position:absolute;bottom:14px;display:flex;gap:12px}
@@ -542,3 +543,81 @@ body.gasauto .touch .gas{display:none}
   .touch.l button{width:96px;height:86px;font-size:24px}
   #mini{bottom:110px;width:80px;height:56px}
 }
+
+/* ---------- zone sicure del telefono: notch, angoli arrotondati, barra di sistema ----------
+   (il meta viewport ha viewport-fit=cover: la pista va fino al bordo, comandi e scritte no) */
+:root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+body{padding:var(--st) var(--sr) var(--sb) var(--sl)}
+#home{min-height:calc(100vh - var(--st) - var(--sb))}
+@media (orientation:landscape) and (max-height:500px){
+  #home{min-height:calc(100dvh - var(--st) - var(--sb))}
+  #menu:not([hidden]){height:calc(100dvh - var(--st) - var(--sb))}
+}
+/* 2 giocatori si gioca solo con la tastiera: sul touch il tasto apriva una gara che non si può guidare */
+@media (pointer:coarse) and (hover:none){#go2{display:none}}
+.ctrl{padding:var(--st) var(--sr) var(--sb) var(--sl)}
+#huds{inset:var(--st) var(--sr) var(--sb) var(--sl)}
+/* translate si somma alle posizioni (e ai transform) già scritti sopra, in ogni media query */
+.touch.l,#mini{translate:var(--sl) calc(-1 * var(--sb))}
+.touch.r,.touch.f{translate:calc(-1 * var(--sr)) calc(-1 * var(--sb))}
+#pauseBtn{translate:0 var(--st)}
+#play.multi #mini,#play.multi #pauseBtn{translate:none}
+.ov{padding:max(16px,var(--st)) max(16px,var(--sr)) max(16px,var(--sb)) max(16px,var(--sl))}
+
+/* ---------- telefono in gara: niente scritte sotto gli 11 px ---------- */
+@media (pointer:coarse) and (max-height:500px){
+  .pos{font-size:16px}.pos small{font-size:11px}
+  .hr .lap{font-size:12px}
+  .hr .time{font-size:14px}
+  /* il nome della mossa va in alto al centro: in basso, tra frecce e tasti, sui telefoni stretti non c'è posto */
+  .hult{font-size:11px;top:54px;bottom:auto}
+  .spd small{font-size:11px}
+}
+
+/* ---------- modalità TV: si guarda dal divano ----------
+   Misure in "pixel a 1080p" (--u), così una TV che dichiara 960×540 vede le stesse proporzioni.
+   Posizione, salute, arma, monete e mossa sono anche sul telefono di ognuno: qui resta solo ciò che serve da lontano. */
+#play.tv{--u:min(calc(100vh / 1080),calc(100vw / 1920))}
+#play.tv .vhud .hud{padding:calc(14 * var(--u))}
+#play.tv .vhud .hl{gap:calc(14 * var(--u));padding:calc(10 * var(--u)) calc(18 * var(--u)) calc(10 * var(--u)) calc(10 * var(--u));border-width:calc(4 * var(--u));box-shadow:0 0 0 calc(4 * var(--u)) var(--car),calc(6 * var(--u)) calc(6 * var(--u)) 0 calc(4 * var(--u)) #000}
+#play.tv .vhud .hl img.face{width:calc(80 * var(--u));height:calc(80 * var(--u));border-width:calc(3 * var(--u))}
+#play.tv .vhud .pos{font-size:calc(44 * var(--u))}
+#play.tv .vhud .pos small{font-size:calc(26 * var(--u))}
+#play.tv .vhud .hname{display:block;font-size:calc(36 * var(--u));margin-top:calc(4 * var(--u))}
+#play.tv .vhud .bars{width:calc(190 * var(--u));margin-top:calc(6 * var(--u))}
+#play.tv .vhud .bars i{height:calc(16 * var(--u));border-width:calc(3 * var(--u))}
+#play.tv .vhud .hsec,#play.tv .vhud .hr .time,#play.tv .vhud .hr br,#play.tv .vhud .hr .best,#play.tv .vhud .hr .coins{display:none}
+#play.tv .vhud .hr .lap{font-size:calc(30 * var(--u));text-shadow:calc(3 * var(--u)) calc(3 * var(--u)) 0 #000}
+#play.tv .vhud .spd{font-size:calc(40 * var(--u));right:calc(18 * var(--u));bottom:calc(14 * var(--u))}
+#play.tv.multi .vhud .spd{right:auto;left:calc(18 * var(--u))}
+#play.tv.multi .vhud.dx .spd{left:auto;right:calc(18 * var(--u))}
+#play.tv .vhud .spd small{font-size:calc(22 * var(--u))}
+#play.tv .vhud .hult{font-size:calc(26 * var(--u));gap:calc(6 * var(--u));bottom:calc(14 * var(--u))}
+#play.tv .vhud .hult i{width:calc(300 * var(--u));height:calc(18 * var(--u));border-width:calc(3 * var(--u))}
+#play.tv .vhud .banner{font-size:calc(30 * var(--u));padding:calc(14 * var(--u)) calc(20 * var(--u));top:30%}
+#play.tv #mini{width:calc(200 * var(--u));height:calc(146 * var(--u))}
+#play.tv .pause{bottom:calc(170 * var(--u))}
+/* TV con 3 colonne o più (6+ giocatori): riquadri stretti, niente tachimetro, mossa e minimappa più piccole */
+#play.tv .vhud .spd{white-space:nowrap}
+#play.tv.fitta .vhud .spd{display:none}
+#play.tv.fitta .vhud .hult{font-size:calc(22 * var(--u))}
+#play.tv.fitta .vhud .hult i{width:calc(240 * var(--u));height:calc(16 * var(--u))}
+#play.tv.fitta #mini{width:calc(120 * var(--u));height:calc(88 * var(--u))}
+#play.tv.fitta .pause{bottom:calc(112 * var(--u))}
+/* TV: risultati. Il riquadro si scala con lo schermo (--z = altezza/1080), così sta sempre intero e i tasti si raggiungono col telecomando */
+#play.tv #endOv .finebox{zoom:var(--z,1)}
+#play.tv .gradino .tm{font-size:26px}
+#play.tv .rank li{font-size:28px}
+#play.tv .rank .n{font-size:18px}
+#play.tv .rank .t{font-size:26px}
+#play.tv .endcoins{font-size:28px}
+#play.tv .endcoins .nota{font-size:22px;opacity:.75}
+#play.tv #endOv .btns .go{font-size:18px;min-height:64px;padding:0 24px}
+#play.tv #endOv .finebox{width:min(1560px,100%)}
+#play.tv #endOv .finegrid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+#play.tv .endcoins{grid-template-columns:1fr 1fr;gap:2px 24px}
+#play.tv .endcoins .nota{grid-column:1/-1}
+#play.tv #endOv .btns{flex-wrap:nowrap}
+#play.tv #endOv{place-items:center}
+/* selezione fatta col controller: sempre ben visibile (il browser non mostra :focus-visible per il gamepad) */
+body.padnav :focus{outline:4px dashed #fff;outline-offset:3px}

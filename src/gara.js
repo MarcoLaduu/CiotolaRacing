@@ -4,14 +4,18 @@ import {car,CARS} from './auto.js';
 import {Pista} from './pista.js';
 import {Store,icona} from './armi.js';
 import {Musica} from './musica.js';
-import {Sim,CD,BONUS,NOINPUT,MOSSE,livelloSalvato} from './sim.js';
+import {Sim,CD,BONUS,NOINPUT,MOSSE,livelloSalvato,MAXS,DRIFT} from './sim.js';
+import {Suoni} from './suoni.js';
+import {Controller} from './controller.js';
+/* quale controller guida quale schermo: il primo fa G1 (o il giocatore da solo), il secondo G2 */
+const PAD={solo:0,p1:0,p2:1};
 
 const T=Pista,{pts}=T;
 const $=id=>document.getElementById(id);
 const play=$('play'),hudsEl=$('huds');
 const DEG=180/Math.PI;
 let game=null,scena=null,cfg=null;
-const api={avvia,avviaSolo,onEsci:null,sim:()=>scena&&scena.sim,chiudi(){Musica.vai('menu');if(scena)scena.scene.pause();play.hidden=true;hudsEl.innerHTML='';$('endOv').hidden=true;$('pauseOv').hidden=true}};
+const api={avvia,avviaSolo,onEsci:null,sim:()=>scena&&scena.sim,chiudi(){Suoni.reset();Musica.vai('menu');if(scena)scena.scene.pause();play.hidden=true;hudsEl.innerHTML='';mostra('endOv',false);mostra('pauseOv',false)}};
 
 /* ---------- comandi da tastiera e touch ---------- */
 const SCHEMI={
@@ -37,7 +41,18 @@ document.querySelectorAll('.touch button').forEach(b=>{
 });
 $('pauseBtn').addEventListener('click',()=>scena&&scena.togglePause());
 $('resume').addEventListener('click',()=>scena&&scena.togglePause());
-function esci(dest){Musica.vai('menu');if(scena)scena.scene.pause();play.hidden=true;hudsEl.innerHTML='';if(cfg&&cfg.onEsci)cfg.onEsci(dest);else api.onEsci&&api.onEsci(dest)}
+/* riquadri sopra la gara (pausa, risultati): all'apertura il primo tasto è già selezionato,
+   Tab gira solo dentro il riquadro, alla chiusura la selezione si toglie (Spazio è la derapata) */
+const MODALI=['pauseOv','endOv'];
+function mostra(id,on){const ov=$(id);ov.hidden=!on;
+  if(on){const b=ov.querySelector('button:not([hidden])');if(b)b.focus({preventScroll:true})}
+  else if(ov.contains(document.activeElement))document.activeElement.blur()}
+addEventListener('keydown',e=>{if(e.key!=='Tab')return;const ov=MODALI.map($).find(o=>!o.hidden&&!play.hidden);if(!ov)return;
+  const bs=[...ov.querySelectorAll('button')].filter(b=>!b.hidden&&!b.disabled&&b.offsetParent);if(!bs.length)return;
+  const i=bs.indexOf(document.activeElement),n=e.shiftKey?(i<=0?bs.length-1:i-1):(i<0||i===bs.length-1?0:i+1);e.preventDefault();bs[n].focus()});
+/* "riduci movimento" del sistema: niente scossa e niente zoom con la velocità */
+const MOTO=matchMedia('(prefers-reduced-motion: reduce)');
+function esci(dest){Suoni.reset();Musica.vai('menu');if(scena)scena.scene.pause();play.hidden=true;hudsEl.innerHTML='';if(cfg&&cfg.onEsci)cfg.onEsci(dest);else api.onEsci&&api.onEsci(dest)}
 $('quit').addEventListener('click',()=>esci());$('toMenu').addEventListener('click',()=>esci());$('endGarage').addEventListener('click',()=>esci('garage'));
 $('again').addEventListener('click',()=>cfg.rifai());
 
@@ -45,7 +60,7 @@ $('again').addEventListener('click',()=>cfg.rifai());
 function avvia(c){
   cfg=c;play.hidden=false;Musica.vai('gara');
   for(const s in keys)Object.assign(keys[s],pad());
-  $('endOv').hidden=true;$('pauseOv').hidden=true;$('count').textContent='';
+  mostra('endOv',false);mostra('pauseOv',false);$('count').textContent='';
   play.classList.toggle('multi',c.viewers.length>1);play.classList.toggle('tv',!!c.tv);
   $('endGarage').hidden=!!(c.tv||c.online);const L=c.labels||(c.tv?{again:'Rivincita',menu:'Torna alla lobby'}:{again:'Rigioca',menu:'Cambia pilota'});$('toMenu').textContent=L.menu;$('again').textContent=L.again;$('quit').textContent=c.online?'Torna alla lobby':'Esci al menu';
   if(!game){
@@ -118,7 +133,7 @@ function creaHud(c){
 class Scena extends Phaser.Scene{
   constructor(){super('gara')}
   create(){
-    scena=this;
+    scena=this;Suoni.reset();
     makeTextures(this);
     this.events.once('shutdown',()=>{this.scale.off('resize',this.onResize,this)});
     this.sim=cfg.sim||new Sim({racers:cfg.racers,laps:3,diff:livelloSalvato()});
@@ -144,6 +159,7 @@ class Scena extends Phaser.Scene{
       nebbia:P('fumo',{lifespan:{min:1200,max:2000},speed:{min:5,max:25},scale:{start:1.2,end:3.2},alpha:{start:.5,end:0},tint:0x9fd08a,rotate:{min:0,max:180}},7),
       croci:P('croce',{lifespan:900,speed:{min:20,max:60},scale:{start:2,end:1},alpha:{start:1,end:0},tint:0x57d26b,blendMode:Phaser.BlendModes.ADD},6),
       codice:P('px',{lifespan:700,speed:{min:20,max:90},scaleX:1,scaleY:{start:3,end:1},alpha:{start:1,end:0},tint:0x39ff14,blendMode:Phaser.BlendModes.ADD},6),
+      carica:P('px',{lifespan:{min:180,max:340},speed:{min:40,max:130},scale:{start:1.4,end:0},alpha:{start:1,end:.3},blendMode:Phaser.BlendModes.ADD},6),
       scintille:P('px',{lifespan:{min:200,max:500},speed:{min:90,max:320},scale:{start:1.3,end:0},color:[0xffffcc,0xffd23f,0xff8a3d,0xa03000],blendMode:Phaser.BlendModes.ADD},6),
     };
 
@@ -171,7 +187,7 @@ class Scena extends Phaser.Scene{
     hudsEl.innerHTML='';
     this.view=cfg.viewers.map((vw,i)=>{const c=this.sim.car(vw.id);
       const cam=i===0?this.cameras.main:this.cameras.add(0,0,10,10);
-      return{id:vw.id,ctrl:vw.ctrl,c,cam,camX:c.x,camY:c.y,hud:creaHud(c),zoom:1}});
+      return{id:vw.id,ctrl:vw.ctrl,c,cam,camX:c.x,camY:c.y,hud:creaHud(c),zoom:1,zk:1,punch:0,trauma:0,tt:Math.random()*99}});
     this.luce=this.add.image(0,0,'tramonto').setOrigin(0).setBlendMode(Phaser.BlendModes.MULTIPLY);
     this.uiCam=this.cameras.add(0,0,this.scale.width,this.scale.height);
     this.uiCam.ignore(world);
@@ -185,15 +201,23 @@ class Scena extends Phaser.Scene{
   }
   onResize(){
     const W=this.scale.width,H=this.scale.height,rects=griglia(this.view.length,W,H);
-    this.view.forEach((v,i)=>{const r=rects[i];v.cam.setViewport(r.x,r.y,r.w,r.h);v.zoom=Math.max(.5,Math.min(r.w,r.h)/(TOUCH&&Math.min(r.w,r.h)<520?500:400));if(this.sim&&this.sim.state!=='count')v.cam.setZoom(v.zoom);
-      Object.assign(v.hud.el.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});v.hud.el.classList.toggle('small',r.w<520||r.h<330)});
+    /* più giocatori: minimappa e pausa sul bordo tra due colonne (una sola colonna: in basso a destra);
+       ogni tachimetro va sul lato lontano da quel bordo, così non si sovrappongono */
+    const cols=rects.filter(r=>r.y===rects[0].y).length,half=cols>1?Math.floor(cols/2):0;
+    play.classList.toggle('fitta',cols>=3);
+    play.style.setProperty('--z',Math.min(H/1080,W/1920));
+    play.style.setProperty('--mx',(cols>1?rects[half].x-1.5:W-76)+'px');
+    this.view.forEach((v,i)=>{const r=rects[i];v.hud.el.classList.toggle('dx',cols>1&&i%cols>=half);v.cam.setViewport(r.x,r.y,r.w,r.h);v.zoom=Math.max(.5,Math.min(r.w,r.h)/(TOUCH&&Math.min(r.w,r.h)<520?500:400));if(this.sim&&this.sim.state!=='count')v.cam.setZoom(v.zoom);
+      /* in percentuale: #huds è rientrato dalle zone sicure del telefono, i riquadri lo seguono */
+      Object.assign(v.hud.el.style,{left:r.x/W*100+'%',top:r.y/H*100+'%',width:r.w/W*100+'%',height:r.h/H*100+'%'});v.hud.el.classList.toggle('small',r.w<520||r.h<330)});
     if(this.uiCam)this.uiCam.setSize(W,H);if(this.luce)this.luce.setDisplaySize(W,H);
   }
   paintCar(c,v,t){const x=v.tex.context;x.clearRect(0,0,48,84);x.save();x.translate(4,4);car(x,c.k.v,t);x.restore();v.tex.refresh()}
-  togglePause(){if(this.shown)return;if(cfg.online){$('pauseOv').hidden=!$('pauseOv').hidden;return}this.paused=!this.paused;Musica.pausa(this.paused);$('pauseOv').hidden=!this.paused}
+  togglePause(){if(this.shown)return;if(cfg.online){mostra('pauseOv',$('pauseOv').hidden);return}this.paused=!this.paused;Musica.pausa(this.paused);if(this.paused)Suoni.silenzio();mostra('pauseOv',this.paused)}
   emit(E,x,y,n,angDeg,spread){if(angDeg!==undefined)E.setEmitterAngle({min:angDeg-spread,max:angDeg+spread});else E.setEmitterAngle({min:0,max:360});E.emitParticleAt(x,y,n)}
   viewOf(id){return this.view.find(v=>v.id===id)}
-  shake(v,k){if(v)v.cam.shake(140,Math.min(.012,.0015*k))}
+  /* scossa a "trauma": i colpi si sommano, l'ampiezza va col quadrato e si spegne da sola (vedi update) */
+  shake(v,k){if(v&&k>0&&!MOTO.matches)v.trauma=Math.min(1,v.trauma+Math.min(.6,k*.09))}
   banner(v,t){if(!v)return;const b=v.hud.ban;b.textContent=t;b.hidden=false;clearTimeout(v.hud.bT);v.hud.bT=setTimeout(()=>b.hidden=true,1800)}
   sprite(key,depth,blend){const im=this.add_(this.add.image(0,0,key).setDepth(depth));this.uiCam.ignore(im);if(blend)im.setBlendMode(blend);return im}
 
@@ -214,7 +238,8 @@ class Scena extends Phaser.Scene{
         case 'shell':this.emit(this.E.bossoli,e.x,e.y,1,e.a*DEG,30);break;
         case 'blast':this.emit(this.E.scintille,e.x,e.y,8,e.a*DEG,25);this.emit(this.E.fumo,e.x,e.y,3);this.shake(v,2);break;
         case 'launch':this.emit(this.E.fumo,e.x,e.y,6);this.shake(v,2);break;
-        case 'shake':this.shake(v,e.k);break;
+        case 'shake':this.shake(v,e.k);if(v){Suoni.urto(e.k);if(v.ctrl in PAD)Controller.vibra(PAD[v.ctrl],e.k/10,90+e.k*12)}break;
+        case 'turbo':{const d=e.a*DEG+180;this.emit(this.E.fiamme,e.x,e.y,6*e.lvl,d,18);this.emit(this.E.scintille,e.x,e.y,4*e.lvl,d,25);this.emit(this.E.scarico,e.x,e.y,3);this.shake(v,1.5*e.lvl);if(v){v.punch=.035*e.lvl;Suoni.turbo(e.lvl)}break}
         case 'molotov':this.emit(this.E.fuoco,e.x,e.y,14);this.segni.stamp('bruciatura',null,e.x,e.y,{scale:2.6});this.segniDirty=true;break;
         case 'boom':{
           if(e.col){this.E.detriti.setParticleTint(parseInt(e.col.slice(1),16));this.emit(this.E.detriti,e.x,e.y,18)}
@@ -273,6 +298,10 @@ class Scena extends Phaser.Scene{
     if(c.dead||hpr<.5){if(Math.random()<(c.dead?.5:hpr<.25?.4:.2))this.emit(this.E.danno,c.x+(Math.random()-.5)*14,c.y+(Math.random()-.5)*14,1)}
     if(c.dead||hpr<.25){if(Math.random()<.6)this.emit(this.E.fiamme,c.x+fx*14+(Math.random()-.5)*10,c.y+fy*14+(Math.random()-.5)*10,1)}
     if(c.dead)return;
+    /* derapata in carica: scintille dalle ruote, arancio al livello 1, azzurre al livello 2 */
+    const dl=c.hb&&!c.off?(c.driftT>DRIFT[3]?2:c.driftT>DRIFT[2]?1:0):0;
+    if(dl&&Math.random()<.85){const back=Math.atan2(-fy,-fx)*DEG;this.E.carica.setParticleTint(dl===2?0x6fd8ff:0xffa030);this.emit(this.E.carica,L[0],L[1],1,back,35);this.emit(this.E.carica,R[0],R[1],1,back,35)}
+    if(c.turboT>0&&Math.random()<.9)this.emit(this.E.fiamme,c.x-fx*34,c.y-fy*34,2,Math.atan2(-fy,-fx)*DEG,12);
     v.smokeT-=dt;
     if(v.smokeT<=0){v.smokeT=c.thr?.06:.2;const ex=c.x-fx*33,ey=c.y-fy*33,back=Math.atan2(-fy,-fx)*DEG;
       if(c.k.fx==='smoke')this.emit(this.E.verde,ex,ey,1,back,25);
@@ -313,7 +342,7 @@ class Scena extends Phaser.Scene{
   update(time,delta){
     if(this.paused){this.hud();return}
     const dt=Math.min(.033,delta/1000),S=this.sim;this.frameN++;
-    const inputs={};for(const v of this.view)inputs[v.id]=v.ctrl&&keys[v.ctrl]?toInput(keys[v.ctrl]):NOINPUT;
+    const inputs={};for(const v of this.view){const i=v.ctrl&&keys[v.ctrl]?toInput(keys[v.ctrl]):NOINPUT;inputs[v.id]=v.ctrl in PAD?Controller.unisci(i,PAD[v.ctrl]):i}
     if(cfg.inputs)Object.assign(inputs,cfg.inputs());
     S.step(dt,inputs);
     if(cfg.onTick)cfg.onTick(S,dt);
@@ -359,31 +388,56 @@ class Scena extends Phaser.Scene{
       this.tow.lineStyle(5,0x000000,.6).lineBetween(ax,ay,bx,by).lineStyle(3,0xff8fab,1).lineBetween(ax,ay,bx,by);
       for(let t=.2;t<1;t+=.3){this.tow.fillStyle(0xff4d6d,1).fillRect(ax+(bx-ax)*t-3,ay+(by-ay)*t-3,6,6)}
       if(Math.random()<.2)this.emit(this.E.cuori,(ax+bx)/2,(ay+by)/2,1)}
-    const k=Math.min(1,4*dt);
-    for(const v of this.view){v.camX+=(v.c.x+v.c.vx*.42-v.camX)*k;v.camY+=(v.c.y+v.c.vy*.42-v.camY)*k;v.cam.centerOn(v.camX,v.camY)}
+    /* telecamera: inseguimento con anticipo, zoom che si allarga con la velocità, scossa. Tutto a tempo reale (dt non rallentato). */
+    const k=1-Math.exp(-4*dt),kz=1-Math.exp(-2.5*dt);
+    for(const v of this.view){const c=v.c;
+      v.camX+=(c.x+c.vx*.42-v.camX)*k;v.camY+=(c.y+c.vy*.42-v.camY)*k;
+      if(S.state==='race'&&!c.done&&!c.dead&&!MOTO.matches){const s=Math.min(1.2,Math.hypot(c.vx,c.vy)/MAXS);v.zk+=(1-.1*s-v.punch-v.zk)*kz;v.cam.setZoom(v.zoom*v.zk)}
+      v.punch*=Math.exp(-3*dt);
+      let ox=0,oy=0;
+      if(v.trauma>0){v.trauma=Math.max(0,v.trauma-1.6*dt);v.tt+=dt*30;const sh=v.trauma*v.trauma*Math.min(v.cam.width,v.cam.height)*.04/v.cam.zoom;
+        ox=sh*Math.sin(v.tt*1.7);oy=sh*Math.sin(v.tt*2.3+1)}
+      v.cam.centerOn(v.camX+ox,v.camY+oy)}
+    Suoni.aggiorna(this.view.map(v=>v.c),S.state==='race'&&!this.shown);
     if(S.allHumansDone()){this.endT+=dt;if(this.endT>1.2&&!this.shown&&(S.cars.every(c=>c.done)||this.endT>9))this.showResults()}
     this.hud();
   }
+  /* pannello di gara: ogni valore si scrive nella pagina solo quando cambia (60 scritture al secondo per niente pesano su telefoni e TV) */
   hud(){
     const S=this.sim,tot=S.cars.length;
-    for(const v of this.view){const c=v.c,h=v.hud;
-      h.pos.textContent=c.rank+'°';const sm=document.createElement('small');sm.textContent='/'+tot;h.pos.append(sm);
-      h.lap.textContent='Giro '+Math.min(S.laps,c.lap+1)+'/'+S.laps;h.time.textContent=fmt(S.raceT);
-      h.best.textContent=c.best?'Giro migliore '+fmt(c.best):'Giro migliore --';
-      h.spd.textContent=Math.round(Math.hypot(c.vx,c.vy)*.5);
-      const r=c.hp/c.hpMax;h.hp.style.width=Math.max(0,r*100)+'%';h.hp.style.background=r<.25?'#ff3b3b':r<.5?'#ffb347':'#57d26b';
-      h.cn.textContent=c.coins;
-      if(h.icoFor!==c.arma){icona(h.secIco.getContext('2d'),c.arma);h.icoFor=c.arma}
-      const w=armaBar(c);h.secBar.style.width=w.v*100+'%';h.secBar.style.background=w.col;h.sec.classList.toggle('over',!!c.over);
-      const ok=c.ult>=1;h.ub.style.width=(c.ult*100)+'%';if(h.uOk!==ok){h.uOk=ok;h.ult.classList.toggle('pronta',ok);h.un.textContent=c.k.u+(ok?' · '+(TASTO[v.ctrl]||'PRONTA'):'')}
-      h.fog.style.opacity=c.fx.blind>0?Math.min(1,c.fx.blind/.4)*.7:0;h.gl.classList.toggle('on',c.fx.tilt>0);
-      if(v===this.view[0]&&v.ctrl==='solo'){const b=touchUlt;b.style.setProperty('--u',(c.ult*100)+'%');b.classList.toggle('pronta',ok)}}
+    for(const v of this.view){const c=v.c,h=v.hud,k=h.k||(h.k={});
+      const put=(n,x,f)=>{if(k[n]!==x){k[n]=x;f(x)}};
+      put('pos',c.rank+'/'+tot,()=>{h.pos.textContent=c.rank+'°';const sm=document.createElement('small');sm.textContent='/'+tot;h.pos.append(sm)});
+      put('lap',Math.min(S.laps,c.lap+1)+'/'+S.laps,x=>h.lap.textContent='Giro '+x);
+      put('time',fmt(S.raceT),x=>h.time.textContent=x);
+      put('best',c.best,x=>h.best.textContent=x?'Giro migliore '+fmt(x):'Giro migliore --');
+      put('spd',Math.round(Math.hypot(c.vx,c.vy)*.5),x=>h.spd.textContent=x);
+      const r=c.hp/c.hpMax;
+      put('hp',Math.max(0,Math.round(r*200)/2),x=>h.hp.style.width=x+'%');
+      put('hpc',r<.25?'#ff3b3b':r<.5?'#ffb347':'#57d26b',x=>h.hp.style.background=x);
+      put('cn',c.coins,x=>h.cn.textContent=x);
+      put('arma',c.arma,x=>icona(h.secIco.getContext('2d'),x));
+      const w=armaBar(c);
+      put('sec',Math.round(w.v*200)/2,x=>h.secBar.style.width=x+'%');
+      put('secc',w.col,x=>h.secBar.style.background=x);
+      put('over',!!c.over,x=>h.sec.classList.toggle('over',x));
+      const ok=c.ult>=1;
+      put('ult',Math.round(c.ult*200)/2,x=>h.ub.style.width=x+'%');
+      const tasto=v.ctrl in PAD&&Controller.attivo(PAD[v.ctrl])?'premi Y':TASTO[v.ctrl]||'PRONTA';
+      put('ok',ok?tasto:'',x=>{h.ult.classList.toggle('pronta',!!x);h.un.textContent=c.k.u+(x?' · '+x:'')});
+      put('fog',c.fx.blind>0?Math.round(Math.min(1,c.fx.blind/.4)*70)/100:0,x=>h.fog.style.opacity=x);
+      put('tilt',c.fx.tilt>0,x=>h.gl.classList.toggle('on',x));
+      if(v===this.view[0]&&v.ctrl==='solo'){put('tu',Math.round(c.ult*200)/2,x=>touchUlt.style.setProperty('--u',x+'%'));put('tok',ok,x=>touchUlt.classList.toggle('pronta',x))}}
+    /* minimappa: il tracciato si disegna una volta su una tela a parte, a ogni fotogramma solo le auto */
     const m=$('mini'),mc=m.getContext('2d'),mw=m.width,mh=m.height,{s,ox,oy}=T.minimap(m,mw,mh);
-    mc.clearRect(0,0,mw,mh);mc.strokeStyle='rgba(255,255,255,.75)';mc.lineWidth=3;mc.lineJoin='round';mc.beginPath();pts.forEach(([x,y],i)=>i?mc.lineTo(ox+x*s,oy+y*s):mc.moveTo(ox+x*s,oy+y*s));mc.closePath();mc.stroke();
+    if(!this.miniBg||this.miniBg.width!==mw||this.miniBg.height!==mh){const b=this.miniBg=document.createElement('canvas');b.width=mw;b.height=mh;const g=b.getContext('2d');
+      g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=3;g.lineJoin='round';g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(ox+x*s,oy+y*s):g.moveTo(ox+x*s,oy+y*s));g.closePath();g.stroke()}
+    mc.clearRect(0,0,mw,mh);mc.drawImage(this.miniBg,0,0);
     for(const c of[...S.cars].sort((a,b)=>a.human-b.human)){mc.fillStyle='#000';mc.fillRect(ox+c.x*s-4,oy+c.y*s-4,8,8);mc.fillStyle=c.k.ui;mc.fillRect(ox+c.x*s-3,oy+c.y*s-3,6,6)}
   }
+
   showResults(){
-    Musica.pausa(true);
+    Musica.pausa(true);Suoni.silenzio();
     this.shown=true;const S=this.sim,r=S.results(),humans=S.cars.filter(c=>c.human);
     const first=humans.length===1?humans[0]:null;
     $('endTitle').textContent=first?(first.rank===1?'HAI VINTO!':'SEI ARRIVATO '+first.rank+'°'):'VINCE '+r[0].nome.toUpperCase()+'!';
@@ -405,8 +459,9 @@ class Scena extends Phaser.Scene{
     humans.forEach(c=>{const pos=r.indexOf(c),bonus=BONUS[pos]||3,tot=c.coins+bonus,d=document.createElement('div');$('endCoins').append(d);
       if(c.id===cfg.saveFor){d.textContent=c.nome+': '+c.coins+' raccolte + '+bonus+' piazzamento = '+tot+' …';
         Store.add(tot).then(()=>d.textContent=c.nome+': '+c.coins+' raccolte + '+bonus+' piazzamento = '+tot+' (totale '+Store.data.monete+(Store.online?', salvate online':'')+')').catch(e=>d.textContent=c.nome+': '+tot+' monete, errore nel salvataggio: '+e.message)}
-      else d.textContent=c.nome+': '+tot+' monete'+(cfg.tv?' (salvate dal suo telefono)':' (ospite, non salvate)')});
-    $('endOv').hidden=false;
+      else d.textContent=c.nome+': '+tot+' monete'+(cfg.tv?'':' (ospite, non salvate)')});
+    if(cfg.tv){const d=document.createElement('div');d.className='nota';d.textContent='Salvate sul telefono di ognuno.';$('endCoins').append(d)}
+    mostra('endOv',true);
     if(cfg.onFine)cfg.onFine(S,r);
   }
 }

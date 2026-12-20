@@ -25,6 +25,8 @@ export const FX=['blind','ganasce','preso','piatto','giro','cura','traino','vacc
 /* valore di ogni punto di statistica: base + punti × passo */
 export const COEF={acc:[220,48],grip:[7,.9],turn:[2.35,.13],hp:[100,9]};
 const ULT_T=60;
+/* derapata: [slittamento minimo, velocità minima, s per il livello 1, s per il livello 2]; turbo: [moltiplicatore, durata, spinta] per livello */
+export const DRIFT=[90,150,.6,1.4],TURBO=[null,[1.12,.5,30],[1.18,.8,60]];
 /* livelli del computer */
 export const LIVELLI={
   facile: {nome:'FACILE', skill:[.90,.98],linea:0,frenata:.55,cap:.5, mira:.12,armi:0,urto:0,schiva:0,ult:0},
@@ -49,7 +51,7 @@ export class Sim{
     return{id:r.id,ci:r.ci,k,hw:k.hw,hl:k.hl,human:!!r.human,nome:r.nome||k.p,x:p[0]-Math.sin(a)*o-Math.cos(a)*6,y:p[1]+Math.cos(a)*o-Math.sin(a)*6,a,vx:0,vy:0,vf:0,vs:0,idx:i,lap:0,cp:0,done:false,ft:0,st,
       ai:{L:LIVELLI[this.diff],ultWait:1+Math.random()*3,skill:LIVELLI[this.diff].skill[0]+Math.random()*(LIVELLI[this.diff].skill[1]-LIVELLI[this.diff].skill[0]),cattivo:Math.random()<.6,off:(Math.random()*2-1)*28,ph:Math.random()*9,fireCool:2+Math.random()*2,altCool:3+Math.random()*3},
       ...armaCar(r.arma||(r.human?'leggera':TUTTE[Math.random()*TUTTE.length|0])),
-      secT:1.5,flat:0,ult:0,car:CARICA[MOSSE[r.ci]]||1,fx:Object.fromEntries(FX.map(k=>[k,0])),towBy:null,spikeT:0,boost:1,slip:false,best:0,lapStart:0,rank:1,hpMax:st.hp,hp:st.hp,heat:0,over:false,fireT:0,muzT:0,flashT:0,dead:false,deadT:0,inv:0,kills:0,coins:0,thr:0,hb:0,off:false,shot:0};
+      secT:1.5,flat:0,ult:0,car:CARICA[MOSSE[r.ci]]||1,fx:Object.fromEntries(FX.map(k=>[k,0])),towBy:null,spikeT:0,boost:1,slip:false,best:0,lapStart:0,rank:1,hpMax:st.hp,hp:st.hp,heat:0,over:false,fireT:0,muzT:0,flashT:0,dead:false,deadT:0,inv:0,kills:0,coins:0,thr:0,hb:0,off:false,shot:0,driftT:0,turboT:0,turboK:1,steerV:0,wallT:0};
   }
   car(id){return this.cars.find(c=>c.id===id)}
   e(o){this.ev.push(o)}
@@ -179,6 +181,10 @@ export class Sim{
     const n=T.nearest(c.x,c.y,c.idx);c.idx=n.i;const off=n.d>RW-2;
     if(c.fx.preso>0){c.vx=c.vy=c.vf=c.vs=0;c.thr=c.hb=0;c.off=off;return}
     let steer=clamp(inp.steer||0,-1,1);
+    if(c.wallT>0)c.wallT-=dt;
+    if(c.human&&!c.done){ /* sterzo progressivo: un colpetto di tasto diventa una correzione piccola */
+      let s=c.steerV;if(steer*s<0)s=0;
+      const r=(Math.abs(steer)>Math.abs(s)?12.5:20)*dt;s+=clamp(steer-s,-r,r);c.steerV=s;steer=s}
     if(inp.auto&&inp.thr&&!inp.brk){ /* acceleratore automatico: frena da solo prima delle curve strette */
       const v=Math.hypot(c.vx,c.vy),look=7+Math.floor(v/42),curv=Math.abs(wrapA(ang[(c.idx+look+12)%N]-ang[c.idx]));
       const k=Math.max(0,curv-K_AUTO[0]);if(k>0&&v>MAXS*c.boost*(1-Math.min(K_AUTO[2],k*K_AUTO[1])))inp={...inp,thr:0}}
@@ -188,21 +194,39 @@ export class Sim{
     if(c.flat>0){c.flat-=dt;steer=clamp(steer+Math.sin(this.clock*17)*.45,-1,1)}
     if(c.spikeT>0)c.spikeT-=dt;
     const fxm=(c.fx.blind>0?.7:1)*(c.fx.tilt>0&&!c.human?.7:1)*(c.fx.ganasce>0?.55:1)*(c.fx.piatto>0?.55:1)*(c.fx.vacc>0?.75:1)*(c.fx.cura>0?1.06:1)*(c.fx.traino>0?.4:1)*(c.fx.scossa>0?.45:1);
-    const max=MAXS*(off?.55:1)*c.boost*(c.flat>0?.8:1)*fxm;
-    if(inp.thr&&vf<max)vf+=c.st.acc*dt*(1-.35*Math.max(0,vf)/max);
+    /* derapata: tenerla a lungo carica il mini-turbo, che parte quando si lascia */
+    const drifting=!!inp.hb&&!off&&Math.abs(vs)>DRIFT[0]&&vf>DRIFT[1];
+    if(drifting)c.driftT+=dt;
+    else if(!inp.hb||off){
+      const lvl=off?0:c.driftT>DRIFT[3]?2:c.driftT>DRIFT[2]?1:0;
+      if(lvl){const t=TURBO[lvl];c.turboK=t[0];c.turboT=t[1];vf+=t[2];this.e({e:'turbo',id:c.id,lvl,x:c.x-fx*22,y:c.y-fy*22,a:c.a})}
+      c.driftT=0}
+    if(c.turboT>0)c.turboT-=dt;
+    const tb=c.turboT>0?c.turboK:1;
+    const max=MAXS*(off?.55:1)*c.boost*(c.flat>0?.8:1)*fxm*tb;
+    if(inp.thr&&vf<max)vf+=c.st.acc*tb*dt*(1-.35*Math.max(0,vf)/max);
     if(inp.brk)vf-=(vf>0?640:c.st.acc*.7)*dt;
     vf-=vf*(off?1.5:.22)*dt;
     if(vf>max)vf+=(max-vf)*Math.min(1,3*dt);
     if(vf<-150)vf=-150;
     const sf=clamp(vf/130,-1,1);
-    c.a+=steer*c.st.turn*sf*dt*(1-.28*Math.min(1,Math.abs(vf)/MAXS));
+    c.a+=steer*c.st.turn*sf*dt*(1-(c.human?.38:.28)*Math.min(1,Math.abs(vf)/MAXS))*(drifting?1.25:1);
     const grip=(inp.hb?1.3:(off?4.5:c.st.grip-3.2*Math.abs(vf)/MAXS))*(c.flat>0?.35:1);
-    if(inp.hb)vf-=vf*.7*dt;
+    if(inp.hb)vf-=vf*(drifting?.45:.7)*dt;
     vs*=Math.exp(-grip*dt);
     c.vx=fx*vf-fy*vs;c.vy=fy*vf+fx*vs;
     c.x+=c.vx*dt;c.y+=c.vy*dt;c.vf=vf;c.vs=vs;c.off=off;c.thr=inp.thr?1:0;c.hb=inp.hb?1:0;
     if(n.d>WALL){const nx=(c.x-n.px)/n.d,ny=(c.y-n.py)/n.d;c.x=n.px+nx*WALL;c.y=n.py+ny*WALL;const vn=c.vx*nx+c.vy*ny;
-      if(vn>0){c.vx-=1.6*vn*nx;c.vy-=1.6*vn*ny;c.vx*=.8;c.vy*=.8;if(vn>60){this.e({e:'spark',x:c.x+nx*14,y:c.y+ny*14,n:8+vn/20|0,a:Math.atan2(-ny,-nx)});this.e({e:'shake',id:c.id,k:vn/40});if(vn>140)this.hurt(c,(vn-140)/18,null)}}}
+      if(vn>0){
+        /* la parte verso il muro rimbalza; quella lungo il muro perde poco (attrito proporzionale all'urto) */
+        const sp=Math.hypot(c.vx,c.vy),tx=c.vx-vn*nx,ty=c.vy-vn*ny,tl=Math.hypot(tx,ty),kt=tl>0?Math.max(0,1-.37*vn/tl):0;
+        c.vx=tx*kt-.48*vn*nx;c.vy=ty*kt-.48*vn*ny;
+        /* di striscio (sotto i 30°) il muso si raddrizza lungo la parete */
+        if(vn<.5*sp&&tl>80){const d=wrapA(Math.atan2(ty,tx)-c.a);if(Math.abs(d)<Math.PI/2)c.a+=d*.3}
+        if(vn>60){this.e({e:'spark',x:c.x+nx*14,y:c.y+ny*14,n:8+vn/20|0,a:Math.atan2(-ny,-nx)});
+          const forte=vn>140; /* strisciare: scossa piccola e non più di una ogni 0,25 s; frontale: scossa forte */
+          if(forte||c.wallT<=0){this.e({e:'shake',id:c.id,k:forte?vn/30:Math.min(2,vn/40)});c.wallT=.25}
+          if(forte)this.hurt(c,(vn-140)/18,null)}}}
     const q=[N/4|0,N/2|0,3*N/4|0];
     if(c.cp<3&&c.idx>=q[c.cp]&&c.idx<q[c.cp]+30)c.cp++;
     if(c.cp===3&&c.idx<30){c.cp=0;c.lap++;const lt=this.raceT-c.lapStart;c.lapStart=this.raceT;if(!c.best||lt<c.best)c.best=lt;
@@ -381,7 +405,7 @@ export class Sim{
   wreck(c,dt){
     const f=Math.exp(-2.2*dt);c.vx*=f;c.vy*=f;c.x+=c.vx*dt;c.y+=c.vy*dt;c.a+=dt*.6*Math.hypot(c.vx,c.vy)/200;
     c.deadT-=dt;
-    if(c.deadT<=0){const n=T.nearestFull(c.x,c.y),i=(n.i+N-2)%N;c.idx=i;c.x=pts[i][0];c.y=pts[i][1];c.a=ang[i];c.vx=c.vy=0;c.dead=false;c.hp=c.hpMax;c.heat=0;c.over=false;c.inv=2;c.flat=0;for(const k of FX)c.fx[k]=0;c.towBy=null;this.e({e:'respawn',id:c.id})}
+    if(c.deadT<=0){const n=T.nearestFull(c.x,c.y),i=(n.i+N-2)%N;c.idx=i;c.x=pts[i][0];c.y=pts[i][1];c.a=ang[i];c.vx=c.vy=0;c.dead=false;c.hp=c.hpMax;c.heat=0;c.over=false;c.inv=2;c.flat=0;c.driftT=c.turboT=c.steerV=0;for(const k of FX)c.fx[k]=0;c.towBy=null;this.e({e:'respawn',id:c.id})}
   }
   updCoins(dt){
     for(const k of this.coins){k.t+=dt;k.wait-=dt;const f=Math.exp(-3*dt);k.vx*=f;k.vy*=f;k.x+=k.vx*dt;k.y+=k.vy*dt;
