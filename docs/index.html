@@ -13,8 +13,8 @@
 <meta name="apple-mobile-web-app-title" content="CiotolaRacing">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="./assets/index-D05PIxK1.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-C3GKcErN.css">
+  <script type="module" crossorigin src="./assets/index-DF7eEWwn.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CLTLSco9.css">
 </head><body>
 <canvas id="sfondo" aria-hidden="true"></canvas>
 <div id="ruota" role="alert"><div class="tel"></div><strong>RUOTA IL TELEFONO</strong><span>CiotolaRacing si gioca in orizzontale</span></div>
@@ -52,6 +52,11 @@
   <div class="btns"><button class="go" type="submit" id="nomeSalva">SALVA</button><button class="go wh" type="button" id="nomeAnnulla">ANNULLA</button></div>
 </form></div>
 
+<div class="ov" id="pistaOv" hidden><div class="box pistabox" role="dialog" aria-labelledby="pistaT">
+  <div class="pistatop"><h2 id="pistaT">Scegli la pista</h2><button class="go wh" id="pistaChiudi" type="button">CHIUDI</button></div>
+  <div class="piste" id="piste"></div>
+</div></div>
+
 <!-- ============ MENU: scelta del pilota ============ -->
 <div id="menu" hidden>
   <header class="top"><h1>SCEGLI IL PILOTA</h1><div class="tright"><div class="coins big"><span class="coin"></span><span id="mcoins">0</span></div><div class="acct" id="acct1"></div><button class="go wh" id="toGarage" type="button">GARAGE</button><button class="go wh" id="mBack" type="button">TORNA</button></div></header>
@@ -64,7 +69,7 @@
       </div>
       <div class="stats" id="stats"></div>
       <div class="duo"><div class="ult armabox"><canvas class="px" id="armaIco" width="32" height="20"></canvas><div><b>Arma</b><strong id="armaNome"></strong></div></div><div class="ult"><b>Mossa finale</b><strong id="uname"></strong><p id="udesc"></p></div></div>
-      <div class="btns"><button class="go" id="go" type="button">Corri</button><button class="btnDiff" type="button" title="Quanto è bravo e cattivo il computer">COMPUTER: <b>NORMALE</b></button><button class="go wh" id="go2" type="button">2 giocatori</button></div>
+      <div class="btns"><button class="go" id="go" type="button">Corri</button><button class="btnPista" type="button" title="Scegli la pista">PISTA: <b></b></button><button class="btnDiff" type="button" title="Quanto è bravo e cattivo il computer">COMPUTER: <b>NORMALE</b></button><button class="go wh" id="go2" type="button">2 giocatori</button></div>
       <p class="help">Frecce o WASD guida · Spazio derapa · X o K spara · C o L mossa finale.<br>In 2: G1 = WASD, Spazio, F spara, G mossa · G2 = frecce, Shift destro, . spara, - mossa</p>
     </section>
   </main>
@@ -94,13 +99,13 @@
   </section>
   <section class="padbox" id="onLobby" hidden>
     <p class="help">Codice della stanza</p><p class="code small" id="onCodeBig">····</p>
-    <p class="help" id="onStat"></p>
+    <p class="help" id="onStat"></p><p class="help" id="onPista"></p>
     <p class="who-step">Scegli il tuo pilota</p>
     <div class="padgrid" id="onGrid"></div>
     <button class="go" id="onReady" type="button" disabled>Pronto!</button>
     <ul class="tvlist small" id="onList"></ul>
     <div id="onHost" hidden>
-      <label class="tvcpu">Auto del computer <input type="range" id="onCpu" min="0" max="9" value="2"> <b id="onCpuN">2</b></label><button class="btnDiff" type="button" title="Quanto è bravo e cattivo il computer">COMPUTER: <b>NORMALE</b></button>
+      <label class="tvcpu">Auto del computer <input type="range" id="onCpu" min="0" max="9" value="2"> <b id="onCpuN">2</b></label><button class="btnPista" type="button" title="Scegli la pista">PISTA: <b></b></button><button class="btnDiff" type="button" title="Quanto è bravo e cattivo il computer">COMPUTER: <b>NORMALE</b></button>
       <button class="go" id="onGo" type="button" disabled>Via!</button>
       <p class="help">Parte quando tutti sono pronti.</p>
     </div>
@@ -121,7 +126,7 @@
     <section class="tvside">
       <h2>Giocatori</h2>
       <ul class="tvlist" id="tvList"></ul>
-      <label class="tvcpu">Auto del computer <input type="range" id="tvCpu" min="0" max="9" value="3"> <b id="tvCpuN">3</b></label><button class="btnDiff" type="button" title="Quanto è bravo e cattivo il computer">COMPUTER: <b>NORMALE</b></button>
+      <label class="tvcpu">Auto del computer <input type="range" id="tvCpu" min="0" max="9" value="3"> <b id="tvCpuN">3</b></label><button class="btnPista" type="button" title="Scegli la pista">PISTA: <b></b></button><button class="btnDiff" type="button" title="Quanto è bravo e cattivo il computer">COMPUTER: <b>NORMALE</b></button>
       <button class="go" id="tvGo" type="button" disabled>Via!</button>
       <p class="help" id="tvHint">Servono almeno un giocatore con il pilota scelto e tutti pronti.</p>
     </section>
