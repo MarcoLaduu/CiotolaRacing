@@ -5,13 +5,13 @@ const BRANI={
   gara:{url:new URL('./audio/gara.mp3',import.meta.url).href,fine:154.7,xf:1.2,vol:.6},
 };
 const AC=window.AudioContext||window.webkitAudioContext;
-let ctx=null,master=null,cur=null,voglio='menu',pausa=false,muto=false;
+let ctx=null,master=null,duck=null,cur=null,voglio='menu',pausa=false,muto=false;
 const buf={},carica={};
 try{muto=localStorage.getItem('ciotola_muto')==='1'}catch(e){}
 
 function init(){
   if(ctx||!AC)return;
-  ctx=new AC();master=ctx.createGain();master.connect(ctx.destination);volume(0);
+  ctx=new AC();master=ctx.createGain();master.connect(ctx.destination);duck=ctx.createGain();duck.connect(master);volume(0);
   ctx.resume().catch(()=>{});
   prendi(voglio||'menu').then(()=>suona(voglio));
 }
@@ -39,7 +39,7 @@ function suona(n){
   if(cur){const v=cur;clearTimeout(v.timer);const now=ctx.currentTime;v.g.gain.cancelScheduledValues(now);v.g.gain.setValueAtTime(v.g.gain.value,now);v.g.gain.linearRampToValueAtTime(0,now+.8);setTimeout(()=>v.src.forEach(s=>{try{s.stop()}catch(e){}}),900);cur=null}
   if(!n)return;
   if(!buf[n]){prendi(n).then(()=>{if(voglio===n&&!cur)suona(n)});return}
-  const g=ctx.createGain();g.gain.value=BRANI[n].vol;g.connect(master);
+  const g=ctx.createGain();g.gain.value=BRANI[n].vol;g.connect(duck);
   cur={n,g,src:[],timer:0};giro(cur,ctx.currentTime+.05,true);
   volume(.6);
   if(n==='menu')prendi('gara');
@@ -52,8 +52,11 @@ function aggiornaBottoni(){document.querySelectorAll('.btnMusica').forEach(b=>{b
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.btnMusica');if(!b)return;Musica.muto(!muto)});
 
 export const Musica={
+  get spenta(){return muto},
   vai(n){voglio=n;pausa=false;if(ctx){suona(n);volume()}},
   pausa(v){pausa=!!v;volume()},
+  /* abbassa solo la musica per un attimo, per far sentire un colpo grosso; k = quanto resta */
+  abbassa(k=.45,t=.5){if(!duck)return;const n=ctx.currentTime,g=duck.gain;g.cancelScheduledValues(n);g.setValueAtTime(g.value,n);g.linearRampToValueAtTime(k,n+.03);g.linearRampToValueAtTime(1,n+.03+t)},
   /* per gli effetti sonori: stesso contesto e stessa uscita, così il tasto ♪ spegne anche loro */
   uscita(){return ctx&&master?{ctx,out:master}:null},
   muto(v){muto=!!v;try{localStorage.setItem('ciotola_muto',muto?'1':'0')}catch(e){}aggiornaBottoni();volume(.2)},

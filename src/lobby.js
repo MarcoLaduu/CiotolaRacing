@@ -3,6 +3,7 @@ import {CARS} from './auto.js';
 import {Host,Ospite,nuovoCodice,rid} from './net.js';
 import {Gara} from './gara.js';
 import {Store} from './armi.js';
+import {pistaDi,pistaSalvata,giriDi} from './pista.js';
 import {SimRemota,istantanea,eventiImportanti,espandiInput} from './remota.js';
 
 const $=id=>document.getElementById(id);
@@ -47,7 +48,7 @@ function msgHost(id,o){
 }
 function scegli(p,ci){if(ci>=0&&ci<CARS.length&&![...players.values()].some(q=>q!==p&&q.ci===ci)){p.ci=ci;p.pronto=false}lobbyHost()}
 function lobbyHost(){
-  lobbyData={players:[...players.values()].map(p=>({id:p.id,nome:p.nome,ci:p.ci,pronto:p.pronto})),inGara};
+  lobbyData={players:[...players.values()].map(p=>({id:p.id,nome:p.nome,ci:p.ci,pronto:p.pronto})),inGara,pista:pistaSalvata()};
   if(net)net.sendAll({t:'lobby',...lobbyData});renderLobby();
   const ps=[...players.values()],ok=ps.length>0&&ps.every(p=>p.ci!==null&&p.pronto);$('onGo').disabled=!ok;
   const max=MAXP-players.size;$('onCpu').max=Math.max(0,max);if(+$('onCpu').value>max)$('onCpu').value=max;$('onCpuN').textContent=$('onCpu').value;
@@ -58,10 +59,12 @@ $('onGo').addEventListener('click',()=>{
   const racers=[...free.map((ci,i)=>({id:'cpu'+i,ci})),...ps.sort(()=>Math.random()-.5).map(p=>({id:p.id,ci:p.ci,human:true,arma:p.arma,nome:p.nome}))];
   partiHost(racers);
 });
+document.addEventListener('pista',()=>{if(net&&isHost&&!inGara)lobbyHost()});
 function partiHost(racers){
+  const pista=pistaSalvata();
   inGara=true;inputs={};scr.hidden=true;lobbyHost();
-  net.sendAll({t:'start',racers});
-  Gara.avvia({racers,viewers:[{id:me,ctrl:'solo'}],saveFor:me,online:true,labels:{again:'Torna alla lobby',menu:'Torna alla lobby'},
+  net.sendAll({t:'start',racers,pista});
+  Gara.avvia({racers,pista,viewers:[{id:me,ctrl:'solo'}],saveFor:me,online:true,labels:{again:'Torna alla lobby',menu:'Torna alla lobby'},
     inputs:()=>{for(const id in ultP)if(inputs[id])inputs[id].ult=1;ultP={};return inputs},
     onTick:(S,dt)=>{const imp=eventiImportanti(S);if(imp.length)net.sendAll({t:'ev',ev:imp});
       snapT-=dt;if(snapT<=0){snapT=.05;net.sendAll(istantanea(S),true)}},
@@ -93,15 +96,15 @@ $('onJoin').addEventListener('click',async()=>{
 });
 function msgOspite(o){
   if(o.t==='lobby'){lobbyData=o;renderLobby();if(!o.players.find(p=>p.id===me)&&net)net.invia({t:'profilo',...profilo()})}
-  else if(o.t==='start')partiOspite(o.racers);
+  else if(o.t==='start')partiOspite(o.racers,o.pista);
   else if(o.t==='s'){if(simR)simR.snap(o)}
   else if(o.t==='ev'){if(simR)simR.eventi(o.ev)}
   else if(o.t==='lobbyBack'){if(inGara){inGara=false;Gara.chiudi()}scr.hidden=false;renderLobby()}
   else if(o.t==='chiusa'){if(inGara)Gara.chiudi();esci();alert('L\'host ha chiuso la stanza')}
 }
-function partiOspite(racers){
+function partiOspite(racers,pista){
   inGara=true;scr.hidden=true;
-  simR=new SimRemota({racers,laps:3,me,invia:(o,v)=>net&&net.invia(o,v)});
+  simR=new SimRemota({racers,pista:pistaDi(pista).id,me,invia:(o,v)=>net&&net.invia(o,v)});
   Gara.avvia({racers,sim:simR,viewers:[{id:me,ctrl:'solo'}],saveFor:me,online:true,labels:{again:'Torna alla lobby',menu:'Torna alla lobby'},
     rifai:()=>tornaLobby(),onEsci:()=>tornaLobby()});
 }
@@ -116,6 +119,7 @@ $('onReady').addEventListener('click',()=>{const mine=lobbyData&&lobbyData.playe
   if(isHost){const p=players.get(me);if(p.ci!==null)p.pronto=!p.pronto;lobbyHost()}else net.invia({t:'pronto',v:!mine.pronto})});
 function renderLobby(){
   if(!lobbyData)return;const L=lobbyData,mine=L.players.find(p=>p.id===me);
+  $('onPista').textContent=L.pista?'Pista: '+pistaDi(L.pista).nome+' · '+giriDi(L.pista)+' giri':'';
   [...$('onGrid').children].forEach((b,i)=>{const chi=L.players.find(p=>p.ci===i);b.disabled=!!chi&&chi.id!==me;b.setAttribute('aria-pressed',!!mine&&mine.ci===i)});
   const r=$('onReady');r.disabled=!mine||mine.ci===null;r.textContent=mine&&mine.pronto?'Pronto ✓ (tocca per annullare)':'Pronto!';
   const ul=$('onList');ul.innerHTML='';

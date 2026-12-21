@@ -1,6 +1,6 @@
 # 🏁 CiotolaRacing
 
-Corse in pixel art viste dall'alto, al tramonto, tra amici armati fino ai paraurti. Undici piloti, undici auto fatte su misura, armi vere comprate con le monete dei rottami avversari e una mossa finale a testa che non ha alcun senso fisico.
+Corse in pixel art viste dall'alto tra amici armati fino ai paraurti. Undici piloti, undici auto fatte su misura, armi vere comprate con le monete dei rottami avversari e una mossa finale a testa che non ha alcun senso fisico.
 
 Gioco **vibe coded**: scritto chiacchierando con Claude (Anthropic), una richiesta alla volta.
 
@@ -8,9 +8,22 @@ Gioco **vibe coded**: scritto chiacchierando con Claude (Anthropic), una richies
 
 ## Come si gioca
 
-Tre giri, sei o più auto, nessuna regola di cavalleria. Spara, piazza mine, lancia molotov: le auto distrutte esplodono e lasciano monete in pista. Chi le raccoglie le spende in Garage. All'arrivo c'è un bonus in monete in base al piazzamento.
+Tre o quattro giri, sei o più auto, nessuna regola di cavalleria. Spara, piazza mine, lancia molotov: le auto distrutte esplodono e lasciano monete in pista. Chi le raccoglie le spende in Garage. All'arrivo c'è un bonus in monete in base al piazzamento.
 
 La velocità massima è uguale per tutti. Chi è indietro riceve una piccola spinta e la scia di chi sta davanti, così la gara resta aperta fino all'ultima curva.
+
+## Piste
+
+Si scelgono col pulsante **PISTA** (nella scelta del pilota, nella stanza online e in modalità TV). Online decide chi crea la stanza.
+
+| Pista | Carattere | Giri |
+|---|---|---|
+| Città al tramonto | Equilibrata: curve per tutti i gusti | 3 |
+| Porto di notte | Veloce: strada larga e curvoni | 4 |
+| Monte sotto la pioggia | Tecnica: stretta e tortuosa, l'asfalto bagnato tiene meno | 3 |
+| Canyon | Due scorciatoie sterrate: più corte, ma lente e strette | 3 |
+
+Per aggiungerne una basta una voce in `PISTE` (`src/pista.js`): punti del tracciato, larghezza, tenuta e, se servono, le scorciatoie. Il lato del mondo non deve superare i 4096 px.
 
 ## Modalità
 
@@ -90,6 +103,9 @@ src/main.js         punto di ingresso
 src/home.js         schermata iniziale animata e sfondo dei menu
 src/menu.js         navigazione e scelta del pilota
 src/gara.js         grafica della gara con Phaser 4, HUD, schermo diviso, podio
+src/pista.js        piste: tracciati, ambientazioni, scorciatoie e disegno del mondo
+src/scelta.js       schermata di scelta della pista
+src/suoni.js        effetti sonori sintetizzati: motore, armi, mosse finali, gara
 src/sim.js          simulazione: fisica, IA (3 livelli), armi, mosse finali, bilanciamento
 src/remota.js       stato della gara inviato in rete e ricostruito dagli ospiti
 src/net.js          collegamento WebRTC diretto, con ripiego tramite Supabase

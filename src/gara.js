@@ -1,7 +1,7 @@
 /* Grafica della gara con Phaser 4: disegna lo stato della simulazione, una telecamera (e un'interfaccia) per ogni giocatore sullo schermo */
 import Phaser from 'phaser';
 import {car,CARS} from './auto.js';
-import {Pista} from './pista.js';
+import {Pista as T,disegnaMini,pistaDi,pistaSalvata} from './pista.js';
 import {Store,icona} from './armi.js';
 import {Musica} from './musica.js';
 import {Sim,CD,BONUS,NOINPUT,MOSSE,livelloSalvato,MAXS,DRIFT} from './sim.js';
@@ -10,12 +10,15 @@ import {Controller} from './controller.js';
 /* quale controller guida quale schermo: il primo fa G1 (o il giocatore da solo), il secondo G2 */
 const PAD={solo:0,p1:0,p2:1};
 
-const T=Pista,{pts}=T;
 const $=id=>document.getElementById(id);
 const play=$('play'),hudsEl=$('huds');
 const DEG=180/Math.PI;
-let game=null,scena=null,cfg=null;
-const api={avvia,avviaSolo,onEsci:null,sim:()=>scena&&scena.sim,chiudi(){Suoni.reset();Musica.vai('menu');if(scena)scena.scene.pause();play.hidden=true;hudsEl.innerHTML='';mostra('endOv',false);mostra('pauseOv',false)}};
+let game=null,scena=null,cfg=null,mondo=null;
+/* se il dispositivo non regge, la gara toglie da sola gli effetti più pesanti e resta così fino al ricaricamento */
+let leggera=false;
+/* nei menu il motore grafico dorme: niente disegni nascosti che scaldano il telefono */
+const dormi=()=>{if(scena)scena.scene.pause();if(game)game.loop.sleep()};
+const api={avvia,avviaSolo,onEsci:null,sim:()=>scena&&scena.sim,chiudi(){Suoni.reset();Musica.vai('menu');dormi();play.hidden=true;hudsEl.innerHTML='';mostra('endOv',false);mostra('pauseOv',false)}};
 
 /* ---------- comandi da tastiera e touch ---------- */
 const SCHEMI={
@@ -52,7 +55,7 @@ addEventListener('keydown',e=>{if(e.key!=='Tab')return;const ov=MODALI.map($).fi
   const i=bs.indexOf(document.activeElement),n=e.shiftKey?(i<=0?bs.length-1:i-1):(i<0||i===bs.length-1?0:i+1);e.preventDefault();bs[n].focus()});
 /* "riduci movimento" del sistema: niente scossa e niente zoom con la velocità */
 const MOTO=matchMedia('(prefers-reduced-motion: reduce)');
-function esci(dest){Suoni.reset();Musica.vai('menu');if(scena)scena.scene.pause();play.hidden=true;hudsEl.innerHTML='';if(cfg&&cfg.onEsci)cfg.onEsci(dest);else api.onEsci&&api.onEsci(dest)}
+function esci(dest){Suoni.reset();Musica.vai('menu');dormi();play.hidden=true;hudsEl.innerHTML='';if(cfg&&cfg.onEsci)cfg.onEsci(dest);else api.onEsci&&api.onEsci(dest)}
 $('quit').addEventListener('click',()=>esci());$('toMenu').addEventListener('click',()=>esci());$('endGarage').addEventListener('click',()=>esci('garage'));
 $('again').addEventListener('click',()=>cfg.rifai());
 
@@ -66,7 +69,7 @@ function avvia(c){
   if(!game){
     game=new Phaser.Game({type:Phaser.AUTO,parent:'gioco',pixelArt:true,backgroundColor:'#16131f',
       scale:{mode:Phaser.Scale.RESIZE,width:innerWidth,height:innerHeight},scene:[Scena],banner:false});
-  }else{scena.scene.restart()}
+  }else{game.loop.wake();scena.scene.restart()}
 }
 /* gara da solo contro il computer */
 function avviaSolo(ci,ncpu=5){
@@ -79,7 +82,11 @@ function avviaSolo(ci,ncpu=5){
 /* ---------- texture generate al volo ---------- */
 function canvasTex(scene,key,w,h,draw){if(scene.textures.exists(key))scene.textures.remove(key);const t=scene.textures.createCanvas(key,w,h);draw(t.context,w,h);t.refresh();return t}
 function makeTextures(s){
-  if(!s.textures.exists('mondo'))s.textures.addCanvas('mondo',T.canvas);
+  const tela=T.canvas;
+  if(mondo!==tela){if(s.textures.exists('mondo'))s.textures.remove('mondo');if(mondo)mondo.width=mondo.height=0;mondo=tela;tela.inUso=true;s.textures.addCanvas('mondo',tela)}
+  canvasTex(s,'mirino',22,22,(c)=>{for(const[col,o]of[['#000',1],['#fff',0]]){c.fillStyle=col;for(let i=0;i<6;i++)for(const[x,y]of[[i,i],[19-i,i],[i,19-i],[19-i,19-i]])c.fillRect(x+o,y+o,2,2)}});
+  if(T.tema.pioggia){canvasTex(s,'pioggia',256,256,(c)=>{for(let i=0;i<70;i++){const x=Math.random()*256,y=Math.random()*256,l=12+Math.random()*16;c.strokeStyle='rgba(205,225,245,'+(.16+Math.random()*.26)+')';c.lineWidth=1;for(const[ox,oy]of[[0,0],[256,0],[0,-256],[256,-256]]){c.beginPath();c.moveTo(x+ox,y+oy);c.lineTo(x-l*.22+ox,y+l+oy);c.stroke()}}});
+    canvasTex(s,'goccia',12,12,(c)=>{c.strokeStyle='#fff';c.beginPath();c.arc(6,6,4.5,0,7);c.stroke()})}
   canvasTex(s,'px',2,2,(c)=>{c.fillStyle='#fff';c.fillRect(0,0,2,2)});
   canvasTex(s,'fumo',12,12,(c)=>{c.fillStyle='#fff';c.fillRect(3,0,6,12);c.fillRect(0,3,12,6);c.fillRect(1,1,10,10)});
   canvasTex(s,'cuore',5,4,(c)=>{c.fillStyle='#fff';c.fillRect(1,0,1,1);c.fillRect(3,0,1,1);c.fillRect(0,1,5,1);c.fillRect(1,2,3,1);c.fillRect(2,3,1,1)});
@@ -105,7 +112,7 @@ function makeTextures(s){
   canvasTex(s,'ganascia',8,10,(c)=>{const P=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};P(0,0,8,10,'#000');P(1,1,6,8,'#ffd23f');P(2,3,4,4,'#3a3a40');P(1,1,6,1,'#fff3a0')});
   canvasTex(s,'spunte',15,8,(c)=>{c.fillStyle='#000';c.fillRect(0,0,15,8);const t=(x,col)=>{c.fillStyle=col;[[0,3],[1,4],[2,5],[3,4],[4,3],[5,2],[6,1]].forEach(([dx,dy])=>c.fillRect(x+dx,dy,1,2))};t(1,'#b8c0c8');t(7,'#b8c0c8')});
   canvasTex(s,'croce',5,5,(c)=>{c.fillStyle='#fff';c.fillRect(2,0,1,5);c.fillRect(0,2,5,1)});
-  canvasTex(s,'tramonto',4,64,(c)=>{const g=c.createLinearGradient(0,0,0,64);g.addColorStop(0,'#ffe0c4');g.addColorStop(.55,'#fbd2cc');g.addColorStop(1,'#e2c8ee');c.fillStyle=g;c.fillRect(0,0,4,64)});
+  canvasTex(s,'tramonto',4,64,(c)=>{const g=c.createLinearGradient(0,0,0,64);const L=T.tema.luce;g.addColorStop(0,L[0]);g.addColorStop(.55,L[1]);g.addColorStop(1,L[2]);c.fillStyle=g;c.fillRect(0,0,4,64)});
 }
 
 /* ---------- divisione dello schermo ---------- */
@@ -136,7 +143,7 @@ class Scena extends Phaser.Scene{
     scena=this;Suoni.reset();
     makeTextures(this);
     this.events.once('shutdown',()=>{this.scale.off('resize',this.onResize,this)});
-    this.sim=cfg.sim||new Sim({racers:cfg.racers,laps:3,diff:livelloSalvato()});
+    this.sim=cfg.sim||new Sim({racers:cfg.racers,diff:livelloSalvato(),pista:cfg.pista||pistaSalvata()});
     const world=[];const add=o=>{world.push(o);return o};this.add_=add;
     add(this.add.image(0,0,'mondo').setOrigin(0).setDepth(0));
     this.segni=add(this.add.renderTexture(0,0,T.W,T.H).setOrigin(0).setDepth(1));this.segniDirty=false;
@@ -159,6 +166,8 @@ class Scena extends Phaser.Scene{
       nebbia:P('fumo',{lifespan:{min:1200,max:2000},speed:{min:5,max:25},scale:{start:1.2,end:3.2},alpha:{start:.5,end:0},tint:0x9fd08a,rotate:{min:0,max:180}},7),
       croci:P('croce',{lifespan:900,speed:{min:20,max:60},scale:{start:2,end:1},alpha:{start:1,end:0},tint:0x57d26b,blendMode:Phaser.BlendModes.ADD},6),
       codice:P('px',{lifespan:700,speed:{min:20,max:90},scaleX:1,scaleY:{start:3,end:1},alpha:{start:1,end:0},tint:0x39ff14,blendMode:Phaser.BlendModes.ADD},6),
+      spruzzi:P('fumo',{lifespan:{min:250,max:480},speed:{min:20,max:70},scale:{start:.25,end:.9},alpha:{start:.4,end:0},tint:0xcfe0ee},2),
+      gocce:T.tema.pioggia?P('goccia',{lifespan:320,speed:0,scale:{start:.15,end:.9},alpha:{start:.5,end:0},tint:0xd8e8f8},1.5):null,
       carica:P('px',{lifespan:{min:180,max:340},speed:{min:40,max:130},scale:{start:1.4,end:0},alpha:{start:1,end:.3},blendMode:Phaser.BlendModes.ADD},6),
       scintille:P('px',{lifespan:{min:200,max:500},speed:{min:90,max:320},scale:{start:1.3,end:0},color:[0xffffcc,0xffd23f,0xff8a3d,0xa03000],blendMode:Phaser.BlendModes.ADD},6),
     };
@@ -169,7 +178,8 @@ class Scena extends Phaser.Scene{
       const v={tex,skL:null,skR:null,smokeT:0,
         ombra:add(this.add.image(c.x,c.y,key).setTint(0x000000).setTintMode(Phaser.TintModes.FILL).setAlpha(.4).setDepth(3)),
         spr:add(this.add.image(c.x,c.y,key).setDepth(4)),
-        cono:add(this.add.image(c.x,c.y,'cono').setOrigin(0,.5).setBlendMode(Phaser.BlendModes.ADD).setAlpha(.5).setDepth(7)),
+        cono:add(this.add.image(c.x,c.y,'cono').setOrigin(0,.5).setBlendMode(Phaser.BlendModes.ADD).setAlpha(T.tema.fari).setDepth(7)),
+        mir:add(this.add.image(0,0,'mirino').setDepth(8.5).setVisible(false)),mirT:0,mirK:1,pop:0,
         muz:add(this.add.image(0,0,'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffe080).setScale(.5).setDepth(7).setVisible(false)),
         aura:add(this.add.image(0,0,'glow').setBlendMode(Phaser.BlendModes.ADD).setScale(1.8).setDepth(3.5).setVisible(false)),
         sir:add(this.add.image(0,0,'glow').setBlendMode(Phaser.BlendModes.ADD).setScale(1.4).setDepth(7).setVisible(false)),
@@ -181,7 +191,7 @@ class Scena extends Phaser.Scene{
     this.cImg=[];for(let i=0;i<100;i++)this.cImg.push({img:add(this.add.image(0,0,'moneta').setDepth(2.5).setVisible(false)),gl:add(this.add.image(0,0,'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffc040).setScale(.45).setAlpha(.5).setDepth(6).setVisible(false))});
     this.fx=[];for(let i=0;i<12;i++)this.fx.push({ring:add(this.add.image(0,0,'anello').setDepth(6).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)),lamp:add(this.add.image(0,0,'glow').setDepth(7).setBlendMode(Phaser.BlendModes.ADD).setTint(0xffb050).setVisible(false))});this.fxI=0;
     this.pVis=new Map();this.hVis=new Map();this.tow=add(this.add.graphics().setDepth(4.5));
-    for(const[lx,ly]of T.lamps)add(this.add.image(lx,ly,'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffa860).setScale(2.4).setAlpha(.55).setDepth(7));
+    const L=T.tema.lampi;T.lamps.forEach(([lx,ly],i)=>add(this.add.image(lx,ly,'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(L[i%L.length]).setScale(2.4).setAlpha(T.tema.lampA).setDepth(7)));
 
     // telecamere: una per giocatore sullo schermo, più lo strato di luce del tramonto
     hudsEl.innerHTML='';
@@ -189,14 +199,17 @@ class Scena extends Phaser.Scene{
       const cam=i===0?this.cameras.main:this.cameras.add(0,0,10,10);
       return{id:vw.id,ctrl:vw.ctrl,c,cam,camX:c.x,camY:c.y,hud:creaHud(c),zoom:1,zk:1,punch:0,trauma:0,tt:Math.random()*99}});
     this.luce=this.add.image(0,0,'tramonto').setOrigin(0).setBlendMode(Phaser.BlendModes.MULTIPLY);
+    this.pioggia=T.tema.pioggia?this.add.tileSprite(0,0,16,16,'pioggia').setOrigin(0).setAlpha(MOTO.matches?.4:.9):null;
     this.uiCam=this.cameras.add(0,0,this.scale.width,this.scale.height);
     this.uiCam.ignore(world);
     const pochi=this.view.length<=2;
-    for(const v of this.view){v.cam.ignore(this.luce);
-      try{v.cam.filters.external.addVignette(.5,.5,.9,.32,0x2a0f36)}catch(e){}
-      if(pochi)try{Phaser.Actions.AddEffectBloom(v.cam,{threshold:.82,blurRadius:3,blurSteps:3,blendAmount:.55})}catch(e){}}
+    for(const v of this.view){v.cam.ignore(this.pioggia?[this.luce,this.pioggia]:this.luce);
+      if(!leggera)try{v.cam.filters.external.addVignette(.5,.5,.9,.32,0x2a0f36)}catch(e){}
+      if(pochi&&!leggera)try{Phaser.Actions.AddEffectBloom(v.cam,{threshold:.82,blurRadius:3,blurSteps:3,blendAmount:.55})}catch(e){}}
     this.onResize();this.scale.on('resize',this.onResize,this);
     for(const v of this.view){v.cam.setZoom(v.zoom*1.7).centerOn(v.c.x,v.c.y).zoomTo(v.zoom,2600,'Sine.easeInOut')}
+    for(const v of this.view)this.banner(v,pistaDi(T.id).nome);
+    this.miniBg=null;this.stopT=0;this.lento=0;
     this.endT=0;this.frameN=0;this.paused=false;this.shown=false;
   }
   onResize(){
@@ -210,11 +223,20 @@ class Scena extends Phaser.Scene{
     this.view.forEach((v,i)=>{const r=rects[i];v.hud.el.classList.toggle('dx',cols>1&&i%cols>=half);v.cam.setViewport(r.x,r.y,r.w,r.h);v.zoom=Math.max(.5,Math.min(r.w,r.h)/(TOUCH&&Math.min(r.w,r.h)<520?500:400));if(this.sim&&this.sim.state!=='count')v.cam.setZoom(v.zoom);
       /* in percentuale: #huds è rientrato dalle zone sicure del telefono, i riquadri lo seguono */
       Object.assign(v.hud.el.style,{left:r.x/W*100+'%',top:r.y/H*100+'%',width:r.w/W*100+'%',height:r.h/H*100+'%'});v.hud.el.classList.toggle('small',r.w<520||r.h<330)});
-    if(this.uiCam)this.uiCam.setSize(W,H);if(this.luce)this.luce.setDisplaySize(W,H);
+    if(this.uiCam)this.uiCam.setSize(W,H);if(this.luce)this.luce.setDisplaySize(W,H);if(this.pioggia)this.pioggia.setSize(W,H);
   }
   paintCar(c,v,t){const x=v.tex.context;x.clearRect(0,0,48,84);x.save();x.translate(4,4);car(x,c.k.v,t);x.restore();v.tex.refresh()}
   togglePause(){if(this.shown)return;if(cfg.online){mostra('pauseOv',$('pauseOv').hidden);return}this.paused=!this.paused;Musica.pausa(this.paused);if(this.paused)Suoni.silenzio();mostra('pauseOv',this.paused)}
-  emit(E,x,y,n,angDeg,spread){if(angDeg!==undefined)E.setEmitterAngle({min:angDeg-spread,max:angDeg+spread});else E.setEmitterAngle({min:0,max:360});E.emitParticleAt(x,y,n)}
+  emit(E,x,y,n,angDeg,spread){if(angDeg!==undefined)E.setEmitterAngle({min:angDeg-spread,max:angDeg+spread});else E.setEmitterAngle({min:0,max:360});E.emitParticleAt(x,y,leggera&&n>1?Math.ceil(n/2):n)}
+  /* fermo immagine sui colpi grossi: si ferma la simulazione, non telecamera e comandi. Mai online: la gara è di tutti.
+     Gli eventi si leggono solo a gara in moto: più colpi nello stesso istante valgono come il più forte. */
+  fermo(t){if(!cfg.online)this.stopT=Math.max(this.stopT,this.view.length>1?t*.5:t)}
+  /* misura i fotogrammi: se per tre secondi sta sotto i 40 al secondo passa alla grafica leggera */
+  qualita(ms){
+    if(leggera||this.sim.state!=='race'||ms>250)return;
+    this.lento=ms>25?this.lento+ms:Math.max(0,this.lento-ms*2);if(this.lento<3000)return;
+    leggera=true;for(const v of this.view)try{v.cam.filters.external.clear();v.cam.filters.internal.clear()}catch(e){}
+  }
   viewOf(id){return this.view.find(v=>v.id===id)}
   /* scossa a "trauma": i colpi si sommano, l'ampiezza va col quadrato e si spegne da sola (vedi update) */
   shake(v,k){if(v&&k>0&&!MOTO.matches)v.trauma=Math.min(1,v.trauma+Math.min(.6,k*.09))}
@@ -232,19 +254,25 @@ class Scena extends Phaser.Scene{
   }
   eventi(ev){
     const S=this.sim;
-    for(const e of ev){const v=e.id!==undefined?this.viewOf(e.id):null;
+    const mio=id=>!!this.viewOf(id),auto=id=>S.car(id);
+    for(const e of ev){const v=e.id!==undefined?this.viewOf(e.id):null;Suoni.evento(e,auto,mio);
       switch(e.e){
         case 'spark':this.emit(this.E.scintille,e.x,e.y,e.n,e.a!==undefined?e.a*DEG:undefined,55);break;
         case 'shell':this.emit(this.E.bossoli,e.x,e.y,1,e.a*DEG,30);break;
         case 'blast':this.emit(this.E.scintille,e.x,e.y,8,e.a*DEG,25);this.emit(this.E.fumo,e.x,e.y,3);this.shake(v,2);break;
         case 'launch':this.emit(this.E.fumo,e.x,e.y,6);this.shake(v,2);break;
         case 'shake':this.shake(v,e.k);if(v){Suoni.urto(e.k);if(v.ctrl in PAD)Controller.vibra(PAD[v.ctrl],e.k/10,90+e.k*12)}break;
+        /* colpo a segno di un giocatore: mirino sul bersaglio, sussulto dell'auto, suono di conferma */
+        case 'hit':{if(e.d<3)break;const i=S.cars.findIndex(c=>c.id===e.id),q=this.vis[i];if(!q)break;q.pop=Math.max(q.pop,Math.min(.22,.05+e.d/160));
+          const da=e.by&&this.viewOf(e.by);if(da){q.mirT=.18;q.mirK=1+Math.min(1,e.d/45);Suoni.colpo(e.d);if(e.d>=20){this.fermo(.04);if(da.ctrl in PAD)Controller.vibra(PAD[da.ctrl],.35,70)}}break}
         case 'turbo':{const d=e.a*DEG+180;this.emit(this.E.fiamme,e.x,e.y,6*e.lvl,d,18);this.emit(this.E.scintille,e.x,e.y,4*e.lvl,d,25);this.emit(this.E.scarico,e.x,e.y,3);this.shake(v,1.5*e.lvl);if(v){v.punch=.035*e.lvl;Suoni.turbo(e.lvl)}break}
         case 'molotov':this.emit(this.E.fuoco,e.x,e.y,14);this.segni.stamp('bruciatura',null,e.x,e.y,{scale:2.6});this.segniDirty=true;break;
         case 'boom':{
           if(e.col){this.E.detriti.setParticleTint(parseInt(e.col.slice(1),16));this.emit(this.E.detriti,e.x,e.y,18)}
           this.esplodiFx(e.x,e.y,e.k);
           if(e.v!==undefined){const vv=this.viewOf(e.v),vb=e.by!==null?this.viewOf(e.by):null;
+            if(vv||(vb&&e.by!==e.v))this.fermo(.09);
+            if(vb&&e.by!==e.v){if(!MOTO.matches)vb.punch=-.07;if(vb.ctrl in PAD)Controller.vibra(PAD[vb.ctrl],.7,180)}
             if(vv){this.banner(vv,'Sei saltato in aria!');vv.cam.flash(120,255,200,140)}
             if(vb&&e.by!==e.v){this.banner(vb,'Distrutto '+S.car(e.v).nome+'!');vb.cam.flash(120,255,200,140)}}
           break}
@@ -293,7 +321,8 @@ class Scena extends Phaser.Scene{
       if(v.skL)for(const[a,b]of[[v.skL,L],[v.skR,R]]){const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,d/2|0);for(let k=0;k<=n;k++){const t=k/n;this.segni.stamp('segno',null,a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t)}this.segniDirty=true}
       v.skL=L;v.skR=R;if(Math.random()<.7){this.emit(this.E.fumo,L[0],L[1],1);this.emit(this.E.fumo,R[0],R[1],1)}
     }else v.skL=v.skR=null;
-    if(!c.dead&&c.off&&spd>60&&Math.random()<.8){const back=Math.atan2(-c.vy,-c.vx)*DEG;this.emit(this.E.polvere,L[0],L[1],1,back,40);this.emit(this.E.polvere,R[0],R[1],1,back,40)}
+    if(!c.dead&&(c.off||c.sterro)&&spd>60&&Math.random()<.8){const back=Math.atan2(-c.vy,-c.vx)*DEG;this.emit(this.E.polvere,L[0],L[1],1,back,40);this.emit(this.E.polvere,R[0],R[1],1,back,40)}
+    if(T.tema.pioggia&&!c.dead&&!c.off&&spd>140&&Math.random()<.45){const back=Math.atan2(-c.vy,-c.vx)*DEG,q=Math.random()<.5?L:R;this.emit(this.E.spruzzi,q[0],q[1],1,back,30)}
     const hpr=c.hp/c.hpMax;
     if(c.dead||hpr<.5){if(Math.random()<(c.dead?.5:hpr<.25?.4:.2))this.emit(this.E.danno,c.x+(Math.random()-.5)*14,c.y+(Math.random()-.5)*14,1)}
     if(c.dead||hpr<.25){if(Math.random()<.6)this.emit(this.E.fiamme,c.x+fx*14+(Math.random()-.5)*10,c.y+fy*14+(Math.random()-.5)*10,1)}
@@ -341,7 +370,12 @@ class Scena extends Phaser.Scene{
 
   update(time,delta){
     if(this.paused){this.hud();return}
-    const dt=Math.min(.033,delta/1000),S=this.sim;this.frameN++;
+    const dt=Math.min(.033,delta/1000),S=this.sim;this.frameN++;this.qualita(delta);
+    if(this.stopT>0)this.stopT-=dt;else this.passo(S,dt);
+    this.riprendi(S,dt);
+  }
+  /* un passo di gara: comandi, simulazione, effetti, auto */
+  passo(S,dt){
     const inputs={};for(const v of this.view){const i=v.ctrl&&keys[v.ctrl]?toInput(keys[v.ctrl]):NOINPUT;inputs[v.id]=v.ctrl in PAD?Controller.unisci(i,PAD[v.ctrl]):i}
     if(cfg.inputs)Object.assign(inputs,cfg.inputs());
     S.step(dt,inputs);
@@ -349,15 +383,17 @@ class Scena extends Phaser.Scene{
     // conto alla rovescia
     const el=$('count');let txt='';
     if(S.state==='count'){const n=Math.ceil(S.countT-.6);txt=n>3?'':String(n)}else if(S.raceT<.9)txt='VIA!';
-    if(el.textContent!==txt){el.textContent=txt;el.classList.remove('pop');void el.offsetWidth;if(txt)el.classList.add('pop')}
+    if(el.textContent!==txt){el.textContent=txt;el.classList.remove('pop');void el.offsetWidth;if(txt){el.classList.add('pop');Suoni.conto(txt==='VIA!')}}
     this.eventi(S.ev);
     const sdt=S.slowT>0?dt*.35:dt;
     S.cars.forEach((c,i)=>this.fxCar(c,this.vis[i],sdt,!!this.viewOf(c.id)));
     this.disegnaOggetti(sdt);
     if(this.segniDirty){this.segni.render();this.segniDirty=false}
-    const anim=this.frameN%4===0,tick=this.frameN/5|0;
+    const tick=this.frameN/5|0;
+    /* le decorazioni animate si ridisegnano a turno, un'auto ogni pochi fotogrammi, e solo se qualcuno la vede */
+    const inVista=c=>this.view.some(v=>Math.abs(c.x-v.camX)<v.cam.width/v.cam.zoom/2+90&&Math.abs(c.y-v.camY)<v.cam.height/v.cam.zoom/2+90);
     S.cars.forEach((c,i)=>{const v=this.vis[i];
-      if(anim)this.paintCar(c,v,tick);
+      if((this.frameN+i)%(leggera?8:4)===0&&inVista(c))this.paintCar(c,v,tick);
       const F=c.fx,M=Phaser.TintModes;
       if(c.dead)v.spr.setTint(0x3a3036).setTintMode(M.MULTIPLY);else if(c.flashT>0)v.spr.setTint(0xffffff).setTintMode(M.FILL);
       else if(F.ghost>0)v.spr.setTint(0xdceeff).setTintMode(M.FILL);
@@ -368,7 +404,8 @@ class Scena extends Phaser.Scene{
       else v.spr.clearTint();
       v.spr.setAlpha(F.ghost>0?.35+.15*Math.sin(S.clock*8):c.inv>0&&!c.dead?(Math.floor(c.inv*12)%2?.35:1):1);v.cono.setVisible(!c.dead&&!(F.ghost>0));
       v.ombra.setVisible(!(F.ghost>0));
-      const sq=F.piatto>0?[1.3,.8]:[1,1];v.spr.setScale(sq[0],sq[1]);v.ombra.setScale(sq[0],sq[1]);
+      const sq=F.piatto>0?[1.3,.8]:[1,1];v.pop*=Math.exp(-14*dt);v.spr.setScale(sq[0]*(1+v.pop),sq[1]*(1-v.pop*.5));
+      v.mirT-=dt;v.mir.setVisible(v.mirT>0&&!c.dead);if(v.mirT>0)v.mir.setPosition(c.x,c.y).setScale(v.mirK*(1.5+v.mirT*5)).setAlpha(Math.min(1,v.mirT*9));v.ombra.setScale(sq[0],sq[1]);
       v.muz.setVisible(c.muzT>0).setPosition(c.x+Math.cos(c.a)*36,c.y+Math.sin(c.a)*36).setScale(.35+Math.random()*.25);
       const r=c.a+Math.PI/2+(F.giro>0?(1-F.giro/.7)*Math.PI*2:0);v.spr.setPosition(c.x,c.y).setRotation(r);v.ombra.setPosition(c.x+5,c.y+4).setRotation(r);
       v.cono.setPosition(c.x+Math.cos(c.a)*30,c.y+Math.sin(c.a)*30).setRotation(c.a);
@@ -388,6 +425,11 @@ class Scena extends Phaser.Scene{
       this.tow.lineStyle(5,0x000000,.6).lineBetween(ax,ay,bx,by).lineStyle(3,0xff8fab,1).lineBetween(ax,ay,bx,by);
       for(let t=.2;t<1;t+=.3){this.tow.fillStyle(0xff4d6d,1).fillRect(ax+(bx-ax)*t-3,ay+(by-ay)*t-3,6,6)}
       if(Math.random()<.2)this.emit(this.E.cuori,(ax+bx)/2,(ay+by)/2,1)}
+    Suoni.raffiche(S.cars,dt,id=>!!this.viewOf(id));
+    if(this.E.gocce)for(const v of this.view){const w=v.cam.width/v.cam.zoom,h=v.cam.height/v.cam.zoom;for(let i=0;i<(leggera?1:4);i++)this.E.gocce.emitParticleAt(v.camX+(Math.random()-.5)*w,v.camY+(Math.random()-.5)*h,1)}
+  }
+  /* telecamere, suoni continui, fine gara e pannelli: vanno avanti anche nel fermo immagine */
+  riprendi(S,dt){
     /* telecamera: inseguimento con anticipo, zoom che si allarga con la velocità, scossa. Tutto a tempo reale (dt non rallentato). */
     const k=1-Math.exp(-4*dt),kz=1-Math.exp(-2.5*dt);
     for(const v of this.view){const c=v.c;
@@ -398,6 +440,8 @@ class Scena extends Phaser.Scene{
       if(v.trauma>0){v.trauma=Math.max(0,v.trauma-1.6*dt);v.tt+=dt*30;const sh=v.trauma*v.trauma*Math.min(v.cam.width,v.cam.height)*.04/v.cam.zoom;
         ox=sh*Math.sin(v.tt*1.7);oy=sh*Math.sin(v.tt*2.3+1)}
       v.cam.centerOn(v.camX+ox,v.camY+oy)}
+    if(this.pioggia){const v=this.view[0],solo=this.view.length===1&&!MOTO.matches;this.pioT=(this.pioT||0)+dt;
+      this.pioggia.setTilePosition(this.pioT*(MOTO.matches?60:190)+(solo?v.camX*v.cam.zoom:0),-this.pioT*(MOTO.matches?270:860)+(solo?v.camY*v.cam.zoom:0));Suoni.pioggia(this.shown?0:1)}
     Suoni.aggiorna(this.view.map(v=>v.c),S.state==='race'&&!this.shown);
     if(S.allHumansDone()){this.endT+=dt;if(this.endT>1.2&&!this.shown&&(S.cars.every(c=>c.done)||this.endT>9))this.showResults()}
     this.hud();
@@ -424,14 +468,14 @@ class Scena extends Phaser.Scene{
       const ok=c.ult>=1;
       put('ult',Math.round(c.ult*200)/2,x=>h.ub.style.width=x+'%');
       const tasto=v.ctrl in PAD&&Controller.attivo(PAD[v.ctrl])?'premi Y':TASTO[v.ctrl]||'PRONTA';
+      put('carica',ok,x=>x&&Suoni.pronta());
       put('ok',ok?tasto:'',x=>{h.ult.classList.toggle('pronta',!!x);h.un.textContent=c.k.u+(x?' · '+x:'')});
       put('fog',c.fx.blind>0?Math.round(Math.min(1,c.fx.blind/.4)*70)/100:0,x=>h.fog.style.opacity=x);
       put('tilt',c.fx.tilt>0,x=>h.gl.classList.toggle('on',x));
       if(v===this.view[0]&&v.ctrl==='solo'){put('tu',Math.round(c.ult*200)/2,x=>touchUlt.style.setProperty('--u',x+'%'));put('tok',ok,x=>touchUlt.classList.toggle('pronta',x))}}
     /* minimappa: il tracciato si disegna una volta su una tela a parte, a ogni fotogramma solo le auto */
     const m=$('mini'),mc=m.getContext('2d'),mw=m.width,mh=m.height,{s,ox,oy}=T.minimap(m,mw,mh);
-    if(!this.miniBg||this.miniBg.width!==mw||this.miniBg.height!==mh){const b=this.miniBg=document.createElement('canvas');b.width=mw;b.height=mh;const g=b.getContext('2d');
-      g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=3;g.lineJoin='round';g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(ox+x*s,oy+y*s):g.moveTo(ox+x*s,oy+y*s));g.closePath();g.stroke()}
+    if(!this.miniBg||this.miniBg.width!==mw||this.miniBg.height!==mh){const b=this.miniBg=document.createElement('canvas');b.width=mw;b.height=mh;const g=b.getContext('2d');disegnaMini(T.geo,g,mw,mh)}
     mc.clearRect(0,0,mw,mh);mc.drawImage(this.miniBg,0,0);
     for(const c of[...S.cars].sort((a,b)=>a.human-b.human)){mc.fillStyle='#000';mc.fillRect(ox+c.x*s-4,oy+c.y*s-4,8,8);mc.fillStyle=c.k.ui;mc.fillRect(ox+c.x*s-3,oy+c.y*s-3,6,6)}
   }

@@ -5,7 +5,7 @@
 const BT={A:0,B:1,X:2,Y:3,LB:4,RB:5,LT:6,RT:7,START:9,SU:12,GIU:13,SX:14,DX:15};
 const DEAD=.22;               // zona morta radiale della levetta
 const RIPETI=[.38,.13];       // croce tenuta nei menu: prima ripetizione, poi ogni...
-const INDIETRO=['resume','nomeAnnulla','mBack','gback','onBack','padBack'];
+const INDIETRO=['pistaChiudi','resume','nomeAnnulla','mBack','gback','onBack','padBack'];
 let pads=[],prima=[],tTast=0;const tPad=[],rip=[];
 
 const premuto=(g,i)=>{const b=g&&g.buttons[i];return!!(b&&(b.pressed||b.value>.3))};
@@ -13,7 +13,7 @@ const premuto=(g,i)=>{const b=g&&g.buttons[i];return!!(b&&(b.pressed||b.value>.3
 function levetta(g){const x=g.axes[0]||0,y=g.axes[1]||0,m=Math.hypot(x,y);if(m<=DEAD)return{x:0,y:0};const k=Math.min(1,(m-DEAD)/(1-DEAD))/m;return{x:x*k,y:y*k}}
 const play=()=>document.getElementById('play');
 const vede=el=>!!el&&!el.hidden&&el.getClientRects().length>0;
-const modale=()=>['pauseOv','endOv','nomeOv','installaOv'].map(id=>document.getElementById(id)).find(vede);
+const modale=()=>['pistaOv','pauseOv','endOv','nomeOv','installaOv'].map(id=>document.getElementById(id)).find(vede);
 const inGara=()=>!play().hidden&&!modale();
 const visibile=el=>!el.disabled&&!el.closest('[hidden]')&&el.getClientRects().length>0;
 function candidati(){const scope=modale()||document;return[...scope.querySelectorAll('button,a[href],input,select,[tabindex]:not([tabindex="-1"])')].filter(visibile)}

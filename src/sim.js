@@ -1,11 +1,10 @@
 /* Simulazione della gara: fisica, armi, monete, giri. Niente grafica e niente DOM:
    gira uguale in locale, sull'host di una lobby online o sulla TV. La grafica legge lo stato e gli eventi. */
 import {CARS} from './auto.js';
-import {Pista} from './pista.js';
+import {Pista as T,pts,ang,N,RW,WALL,pistaSalvata,giriDi} from './pista.js';
 import {ARMI} from './armi.js';
 const TUTTE=ARMI.map(a=>a.id);
 
-const T=Pista,{pts,ang,N,RW,WALL}=T;
 export const MAXS=380;
 /* acceleratore automatico: da quale curvatura inizia a rallentare, quanto, e il massimo */
 export const K_AUTO=[.9,.3,.2];
@@ -27,11 +26,13 @@ export const COEF={acc:[220,48],grip:[7,.9],turn:[2.35,.13],hp:[100,9]};
 const ULT_T=60;
 /* derapata: [slittamento minimo, velocità minima, s per il livello 1, s per il livello 2]; turbo: [moltiplicatore, durata, spinta] per livello */
 export const DRIFT=[90,150,.6,1.4],TURBO=[null,[1.12,.5,30],[1.18,.8,60]];
-/* livelli del computer */
+/* sterrato delle scorciatoie: velocità massima rispetto all'asfalto */
+export const STERRATO=.59;
+/* livelli del computer (via: quanto spesso prende una scorciatoia) */
 export const LIVELLI={
-  facile: {nome:'FACILE', skill:[.90,.98],linea:0,frenata:.55,cap:.5, mira:.12,armi:0,urto:0,schiva:0,ult:0},
-  normale:{nome:'NORMALE',skill:[.96,1.0],linea:1,frenata:.48,cap:.46,mira:.15,armi:1,urto:0,schiva:1,ult:1},
-  cattivo:{nome:'CATTIVO',skill:[.99,1.02],linea:1,frenata:.42,cap:.42,mira:.2,armi:2,urto:1,schiva:1,ult:2},
+  facile: {nome:'FACILE', skill:[.90,.98],linea:0,frenata:.55,cap:.5, mira:.12,armi:0,urto:0,schiva:0,ult:0,via:.15},
+  normale:{nome:'NORMALE',skill:[.96,1.0],linea:1,frenata:.48,cap:.46,mira:.15,armi:1,urto:0,schiva:1,ult:1,via:.4},
+  cattivo:{nome:'CATTIVO',skill:[.99,1.02],linea:1,frenata:.42,cap:.42,mira:.2,armi:2,urto:1,schiva:1,ult:2,via:.6},
 };
 export function livelloSalvato(){try{const l=localStorage.getItem('ciotola_diff');if(LIVELLI[l])return l}catch(e){}return 'normale'}
 /* bilanciamento: velocità di carica di ogni mossa (1 = circa un minuto) */
@@ -39,8 +40,9 @@ export const CARICA={fumo:2.3,blocco:1.9,sfera:1.3,pestone:1.6,calcio:.7,seduta:
 
 export class Sim{
   /* racers: [{id, ci, human, arma, nome}] in ordine di griglia (l'ultimo parte dietro) */
-  constructor(o){const {racers,laps=3}=o;
-    this.laps=laps;this.state='count';this.countT=3.6;this.raceT=0;this.clock=0;this.slowT=0;this.uid=1;
+  constructor(o){const {racers}=o;
+    T.usa(o.pista||pistaSalvata());this.pista=T.id;
+    this.laps=o.laps||giriDi(T.id);this.state='count';this.countT=3.6;this.raceT=0;this.clock=0;this.slowT=0;this.uid=1;
     this.bullets=[];this.proj=[];this.hz=[];this.coins=[];this.ev=[];
     this.diff=LIVELLI[o.diff]?o.diff:'normale';
     this.cars=racers.map((r,slot)=>this.newCar(r,slot));
@@ -49,9 +51,9 @@ export class Sim{
     const k=CARS[r.ci],i=(N-4-(slot>>1)*5+N)%N,p=pts[i],a=ang[i],o=(slot%2?1:-1)*30;
     const C=COEF,st={acc:C.acc[0]+k.a*C.acc[1],grip:C.grip[0]+k.m*C.grip[1],turn:C.turn[0]+k.m*C.turn[1],hp:C.hp[0]+k.r*C.hp[1]};
     return{id:r.id,ci:r.ci,k,hw:k.hw,hl:k.hl,human:!!r.human,nome:r.nome||k.p,x:p[0]-Math.sin(a)*o-Math.cos(a)*6,y:p[1]+Math.cos(a)*o-Math.sin(a)*6,a,vx:0,vy:0,vf:0,vs:0,idx:i,lap:0,cp:0,done:false,ft:0,st,
-      ai:{L:LIVELLI[this.diff],ultWait:1+Math.random()*3,skill:LIVELLI[this.diff].skill[0]+Math.random()*(LIVELLI[this.diff].skill[1]-LIVELLI[this.diff].skill[0]),cattivo:Math.random()<.6,off:(Math.random()*2-1)*28,ph:Math.random()*9,fireCool:2+Math.random()*2,altCool:3+Math.random()*3},
+      ai:{L:LIVELLI[this.diff],ultWait:1+Math.random()*3,skill:LIVELLI[this.diff].skill[0]+Math.random()*(LIVELLI[this.diff].skill[1]-LIVELLI[this.diff].skill[0]),cattivo:Math.random()<.6,off:(Math.random()*2-1)*28,ph:Math.random()*9,fireCool:2+Math.random()*2,altCool:3+Math.random()*3,via:-1,viaOk:false},
       ...armaCar(r.arma||(r.human?'leggera':TUTTE[Math.random()*TUTTE.length|0])),
-      secT:1.5,flat:0,ult:0,car:CARICA[MOSSE[r.ci]]||1,fx:Object.fromEntries(FX.map(k=>[k,0])),towBy:null,spikeT:0,boost:1,slip:false,best:0,lapStart:0,rank:1,hpMax:st.hp,hp:st.hp,heat:0,over:false,fireT:0,muzT:0,flashT:0,dead:false,deadT:0,inv:0,kills:0,coins:0,thr:0,hb:0,off:false,shot:0,driftT:0,turboT:0,turboK:1,steerV:0,wallT:0};
+      secT:1.5,flat:0,ult:0,car:CARICA[MOSSE[r.ci]]||1,fx:Object.fromEntries(FX.map(k=>[k,0])),towBy:null,spikeT:0,boost:1,slip:false,best:0,lapStart:0,rank:1,hpMax:st.hp,hp:st.hp,heat:0,over:false,fireT:0,muzT:0,flashT:0,dead:false,deadT:0,inv:0,kills:0,coins:0,thr:0,hb:0,off:false,shot:0,driftT:0,turboT:0,turboK:1,steerV:0,wallT:0,fermoT:0,retroT:0,sc:-1,sterro:false};
   }
   car(id){return this.cars.find(c=>c.id===id)}
   e(o){this.ev.push(o)}
@@ -86,12 +88,21 @@ export class Sim{
   }
 
   /* ---------- guida del computer ---------- */
+  /* all'imbocco di una scorciatoia decide una volta sola se prenderla; se ci finisce dentro la segue comunque */
+  scegliVia(c){
+    let v=-1;T.sc.forEach((s,j)=>{if(c.idx<s.a-30||c.idx>s.b)return;v=j});
+    if(v<0)c.ai.via=-1,c.ai.viaOk=false;
+    else if(!c.ai.viaOk){c.ai.viaOk=true;c.ai.via=Math.random()<c.ai.L.via?v:-1}
+    else if(c.sc<0&&c.ai.via>=0&&c.idx>T.sc[c.ai.via].a+20)c.ai.via=-1; /* imbocco mancato: resta sulla strada */
+    return c.sc>=0?c.sc:c.ai.via;
+  }
   aiFacile(c,dt){
-    const spd=Math.hypot(c.vx,c.vy),look=7+Math.floor(spd/42),ti=(c.idx+look)%N,p=pts[ti],a=ang[ti];
-    const off=c.ai.off+Math.sin(this.clock*.4+c.ai.ph)*16;
+    const via=this.scegliVia(c),A=i=>T.dir(i%N,via);
+    const spd=Math.hypot(c.vx,c.vy),look=7+Math.floor(spd/42),ti=(c.idx+look)%N,p=T.punto(ti,via),a=A(ti);
+    const off=(c.ai.off+Math.sin(this.clock*.4+c.ai.ph)*16)*(via>=0?.4:1);
     const tx=p[0]-Math.sin(a)*off,ty=p[1]+Math.cos(a)*off;
     const da=wrapA(Math.atan2(ty-c.y,tx-c.x)-c.a);
-    const curv=Math.abs(wrapA(ang[(c.idx+look+12)%N]-ang[c.idx]));
+    const curv=Math.abs(wrapA(A(c.idx+look+12)-A(c.idx)));
     const want=MAXS*c.ai.skill*c.boost*(1-Math.min(.5,curv*.55));
     let fire=0;
     if(c.ai.fireCool>0)c.ai.fireCool-=dt;else{
@@ -116,10 +127,19 @@ export class Sim{
   }
   /* computer NORMALE e CATTIVO: traiettoria ideale, sorpassi, schivate, armi mirate, speronate */
   aiInput(c,dt){
-    const L=c.ai.L;if(!L.linea)return this.aiFacile(c,dt);
-    const spd=Math.hypot(c.vx,c.vy),look=7+Math.floor(spd/42),ti=(c.idx+look)%N,p=pts[ti],a=ang[ti];
+    const i=c.ai.L.linea?this.aiBravo(c,dt):this.aiFacile(c,dt);
+    /* piantata contro un muro: un secondo di retromarcia raddrizzando il muso */
+    if(c.retroT>0){c.retroT-=dt;const d=wrapA(T.dir(c.idx,c.sc)-c.a);return{...i,thr:0,brk:1,steer:clamp(-d*2,-1,1)}}
+    c.fermoT=this.raceT>3&&!(c.fx.preso>0)&&Math.hypot(c.vx,c.vy)<30?c.fermoT+dt:0;
+    if(c.fermoT>1.2){c.fermoT=0;c.retroT=1}
+    return i;
+  }
+  aiBravo(c,dt){
+    const L=c.ai.L;
+    const via=this.scegliVia(c),A=i=>T.dir(i%N,via);
+    const spd=Math.hypot(c.vx,c.vy),look=7+Math.floor(spd/42),ti=(c.idx+look)%N,p=T.punto(ti,via),a=A(ti);
     const sx=-Math.sin(a),sy=Math.cos(a),lat=(x,y)=>(x-p[0])*sx+(y-p[1])*sy;
-    const sN=wrapA(ang[ti]-ang[c.idx]),sF=wrapA(ang[(ti+22)%N]-ang[ti]),lim=RW-24;
+    const sN=wrapA(a-A(c.idx)),sF=wrapA(A(ti+22)-a),lim=via>=0?14:RW-24;
     /* traiettoria: largo prima della curva, dentro all'apice, poi riapre */
     let off=clamp(sN*130-sF*75,-lim,lim)+c.ai.off*.2;
     const fx=Math.cos(c.a),fy=Math.sin(c.a);
@@ -135,7 +155,7 @@ export class Sim{
     if(prey)off=clamp(lat(prey.x,prey.y),-lim,lim);
     const tx=p[0]+sx*off,ty=p[1]+sy*off;
     const da=wrapA(Math.atan2(ty-c.y,tx-c.x)-c.a);
-    const curv=Math.abs(wrapA(ang[(c.idx+look+12)%N]-ang[c.idx]));
+    const curv=Math.abs(wrapA(A(c.idx+look+12)-A(c.idx)));
     const want=MAXS*c.ai.skill*c.boost*(1-Math.min(L.cap,curv*L.frenata));
     /* armi */
     let fire=0,alt=0;
@@ -178,7 +198,7 @@ export class Sim{
   phys(c,inp,dt){
     const fx=Math.cos(c.a),fy=Math.sin(c.a);
     let vf=c.vx*fx+c.vy*fy,vs=-c.vx*fy+c.vy*fx;
-    const n=T.nearest(c.x,c.y,c.idx);c.idx=n.i;const off=n.d>RW-2;
+    const n=T.nearest(c.x,c.y,c.idx);c.idx=n.i;c.sc=n.sc;const off=n.off,sterro=c.sterro=n.sterro;
     if(c.fx.preso>0){c.vx=c.vy=c.vf=c.vs=0;c.thr=c.hb=0;c.off=off;return}
     let steer=clamp(inp.steer||0,-1,1);
     if(c.wallT>0)c.wallT-=dt;
@@ -186,7 +206,7 @@ export class Sim{
       let s=c.steerV;if(steer*s<0)s=0;
       const r=(Math.abs(steer)>Math.abs(s)?12.5:20)*dt;s+=clamp(steer-s,-r,r);c.steerV=s;steer=s}
     if(inp.auto&&inp.thr&&!inp.brk){ /* acceleratore automatico: frena da solo prima delle curve strette */
-      const v=Math.hypot(c.vx,c.vy),look=7+Math.floor(v/42),curv=Math.abs(wrapA(ang[(c.idx+look+12)%N]-ang[c.idx]));
+      const v=Math.hypot(c.vx,c.vy),look=7+Math.floor(v/42),curv=Math.abs(wrapA(T.dir((c.idx+look+12)%N,c.sc)-T.dir(c.idx,c.sc)));
       const k=Math.max(0,curv-K_AUTO[0]);if(k>0&&v>MAXS*c.boost*(1-Math.min(K_AUTO[2],k*K_AUTO[1])))inp={...inp,thr:0}}
     if(c.fx.tilt>0&&c.human)steer=-steer;
     if(c.fx.ganasce>0)steer=clamp(steer+Math.sin(this.clock*11)*.5,-1,1);
@@ -203,7 +223,7 @@ export class Sim{
       c.driftT=0}
     if(c.turboT>0)c.turboT-=dt;
     const tb=c.turboT>0?c.turboK:1;
-    const max=MAXS*(off?.55:1)*c.boost*(c.flat>0?.8:1)*fxm*tb;
+    const max=MAXS*(off?.55:sterro?STERRATO:1)*c.boost*(c.flat>0?.8:1)*fxm*tb;
     if(inp.thr&&vf<max)vf+=c.st.acc*tb*dt*(1-.35*Math.max(0,vf)/max);
     if(inp.brk)vf-=(vf>0?640:c.st.acc*.7)*dt;
     vf-=vf*(off?1.5:.22)*dt;
@@ -211,12 +231,12 @@ export class Sim{
     if(vf<-150)vf=-150;
     const sf=clamp(vf/130,-1,1);
     c.a+=steer*c.st.turn*sf*dt*(1-(c.human?.38:.28)*Math.min(1,Math.abs(vf)/MAXS))*(drifting?1.25:1);
-    const grip=(inp.hb?1.3:(off?4.5:c.st.grip-3.2*Math.abs(vf)/MAXS))*(c.flat>0?.35:1);
+    const grip=(inp.hb?1.3:(off?4.5:(c.st.grip-3.2*Math.abs(vf)/MAXS)*T.grip*(sterro?.8:1)))*(c.flat>0?.35:1);
     if(inp.hb)vf-=vf*(drifting?.45:.7)*dt;
     vs*=Math.exp(-grip*dt);
     c.vx=fx*vf-fy*vs;c.vy=fy*vf+fx*vs;
     c.x+=c.vx*dt;c.y+=c.vy*dt;c.vf=vf;c.vs=vs;c.off=off;c.thr=inp.thr?1:0;c.hb=inp.hb?1:0;
-    if(n.d>WALL){const nx=(c.x-n.px)/n.d,ny=(c.y-n.py)/n.d;c.x=n.px+nx*WALL;c.y=n.py+ny*WALL;const vn=c.vx*nx+c.vy*ny;
+    if(n.d>n.wall){const nx=(c.x-n.px)/n.d,ny=(c.y-n.py)/n.d;c.x=n.px+nx*n.wall;c.y=n.py+ny*n.wall;const vn=c.vx*nx+c.vy*ny;
       if(vn>0){
         /* la parte verso il muro rimbalza; quella lungo il muro perde poco (attrito proporzionale all'urto) */
         const sp=Math.hypot(c.vx,c.vy),tx=c.vx-vn*nx,ty=c.vy-vn*ny,tl=Math.hypot(tx,ty),kt=tl>0?Math.max(0,1-.37*vn/tl):0;
@@ -290,7 +310,7 @@ export class Sim{
     if(c.fx.cura>0)dmg*=.5;
     if(by&&by!==c)by.ult=Math.min(1,by.ult+dmg/400*by.car);c.ult=Math.min(1,c.ult+dmg/600*c.car);
     c.hp-=dmg;if(dmg>3)this.e({e:'shake',id:c.id,k:dmg/3});
-    this.e({e:'hit',id:c.id,d:dmg});
+    this.e({e:'hit',id:c.id,d:dmg,by:by&&by!==c?by.id:null});
     if(c.hp<=0)this.boom(c,by);
   }
   boom(c,by){
@@ -315,10 +335,10 @@ export class Sim{
         this.bullets.push({id:this.uid++,owner:c.id,t:0,dmg:5,life:.24,scl:.8,x:c.x+fx*34,y:c.y+fy*34,vx:Math.cos(a)*v+c.vx,vy:Math.sin(a)*v+c.vy})}
       c.muzT=.09;this.e({e:'blast',x:c.x+fx*38,y:c.y+fy*38,a:c.a,id:c.id})}
     else if(c.sec==='mine'){const mine=this.hz.filter(h=>h.t==='mina'&&h.owner===c.id);if(mine.length>=3)mine[0].dead=true;
-      this.hz.push({id:this.uid++,t:'mina',x:c.x-fx*40,y:c.y-fy*40,a:0,owner:c.id,arm:.6,life:30})}
-    else if(c.sec==='chiodi')this.hz.push({id:this.uid++,t:'chiodi',x:c.x-fx*42,y:c.y-fy*42,a:c.a,owner:c.id,arm:1.2,life:12});
+      this.hz.push({id:this.uid++,t:'mina',x:c.x-fx*40,y:c.y-fy*40,a:0,owner:c.id,arm:.6,life:30});this.e({e:'posa',t:'mina',x:c.x,y:c.y})}
+    else if(c.sec==='chiodi'){this.hz.push({id:this.uid++,t:'chiodi',x:c.x-fx*42,y:c.y-fy*42,a:c.a,owner:c.id,arm:1.2,life:12});this.e({e:'posa',t:'chiodi',x:c.x,y:c.y})}
     else if(c.sec==='molotov'||c.sec==='granate'){const v=c.sec==='molotov'?420:520;
-      this.proj.push({id:this.uid++,t:c.sec,x:c.x+fx*30,y:c.y+fy*30,vx:fx*v+c.vx*.8,vy:fy*v+c.vy*.8,t0:0,dur:c.sec==='molotov'?.55:.6,owner:c.id,h:0})}
+      this.proj.push({id:this.uid++,t:c.sec,x:c.x+fx*30,y:c.y+fy*30,vx:fx*v+c.vx*.8,vy:fy*v+c.vy*.8,t0:0,dur:c.sec==='molotov'?.55:.6,owner:c.id,h:0});this.e({e:'lancio',t:c.sec,x:c.x,y:c.y})}
     else if(c.sec==='razzi'){const p={id:this.uid++,t:'razzo',x:c.x+fx*36,y:c.y+fy*36,a:c.a,v:Math.max(500,Math.hypot(c.vx,c.vy)+250),t0:0,owner:c.id};this.proj.push(p);this.e({e:'launch',x:p.x,y:p.y,id:c.id})}
   }
   updProj(dt){
@@ -336,7 +356,7 @@ export class Sim{
         if(best)p.a+=clamp(wrapA(Math.atan2(best.y-p.y,best.x-p.x)-p.a),-1.6*dt,1.6*dt);
         p.v=Math.min(1050,p.v+700*dt);p.x+=Math.cos(p.a)*p.v*dt;p.y+=Math.sin(p.a)*p.v*dt;
         let hit=p.t0>1.6;for(const c of this.cars){if(c.id===p.owner||c.dead||c.inv>0||c.fx.ghost>0)continue;if(Math.hypot(c.x-p.x,c.y-p.y)<22){hit=true;break}}
-        if(!hit&&T.nearestFull(p.x,p.y).d>WALL+10)hit=true;
+        if(!hit&&T.oltre(p.x,p.y)>10)hit=true;
         if(hit){p.dead=true;this.blast(p.x,p.y,62,60,this.car(p.owner),1)}
         continue;
       }
@@ -405,7 +425,7 @@ export class Sim{
   wreck(c,dt){
     const f=Math.exp(-2.2*dt);c.vx*=f;c.vy*=f;c.x+=c.vx*dt;c.y+=c.vy*dt;c.a+=dt*.6*Math.hypot(c.vx,c.vy)/200;
     c.deadT-=dt;
-    if(c.deadT<=0){const n=T.nearestFull(c.x,c.y),i=(n.i+N-2)%N;c.idx=i;c.x=pts[i][0];c.y=pts[i][1];c.a=ang[i];c.vx=c.vy=0;c.dead=false;c.hp=c.hpMax;c.heat=0;c.over=false;c.inv=2;c.flat=0;c.driftT=c.turboT=c.steerV=0;for(const k of FX)c.fx[k]=0;c.towBy=null;this.e({e:'respawn',id:c.id})}
+    if(c.deadT<=0){const i=(T.nearest(c.x,c.y,c.idx).i+N-2)%N;c.idx=i;c.sc=-1;c.x=pts[i][0];c.y=pts[i][1];c.a=ang[i];c.vx=c.vy=0;c.dead=false;c.hp=c.hpMax;c.heat=0;c.over=false;c.inv=2;c.flat=0;c.driftT=c.turboT=c.steerV=0;for(const k of FX)c.fx[k]=0;c.towBy=null;this.e({e:'respawn',id:c.id})}
   }
   updCoins(dt){
     for(const k of this.coins){k.t+=dt;k.wait-=dt;const f=Math.exp(-3*dt);k.vx*=f;k.vy*=f;k.x+=k.vx*dt;k.y+=k.vy*dt;

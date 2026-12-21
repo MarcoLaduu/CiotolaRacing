@@ -1,4 +1,4 @@
-/* Sfondo comune dei menu (la città al tramonto, in pixel art) e schermata iniziale con le auto che sfrecciano una alla volta */
+/* Sfondo comune dei menu (la pista scelta, in pixel art) e schermata iniziale con le auto che sfrecciano una alla volta */
 import {car,CARS} from './auto.js';
 import {Pista} from './pista.js';
 
@@ -41,7 +41,7 @@ function frame(now){
     }
   }
   // luce del tramonto e velo scuro per leggere i testi
-  g.globalCompositeOperation='multiply';const gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#ffc6a8');gr.addColorStop(.6,'#f2b4b8');gr.addColorStop(1,'#c9a6d8');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.globalCompositeOperation='multiply';const gr=g.createLinearGradient(0,0,W,H);const L=T.tema.menu;gr.addColorStop(0,L[0]);gr.addColorStop(.6,L[1]);gr.addColorStop(1,L[2]);g.fillStyle=gr;g.fillRect(0,0,W,H);
   g.globalCompositeOperation='source-over';
   if(modo==='titolo'){const v=g.createLinearGradient(0,0,0,H);v.addColorStop(0,'rgba(22,19,31,.85)');v.addColorStop(.32,'rgba(22,19,31,.15)');v.addColorStop(.62,'rgba(22,19,31,0)');v.addColorStop(1,'rgba(22,19,31,.82)');g.fillStyle=v}
   else g.fillStyle='rgba(22,19,31,.84)';
