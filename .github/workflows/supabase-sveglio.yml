@@ -1,0 +1,25 @@
+# Ogni due giorni fa una piccola lettura dal database di Supabase, così il piano gratuito non mette il progetto in pausa.
+# Se il server non risponde l'azione fallisce e GitHub avvisa via email.
+name: Tieni sveglio Supabase
+on:
+  schedule:
+    - cron: '17 6 */2 * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sveglia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Legge il listino delle armi dal database
+        run: |
+          # indirizzo e chiave pubblica sono quelli del gioco
+          URL=$(grep -oE "https://[a-z0-9]+\.supabase\.co" src/online.js | head -1)
+          KEY=$(grep -oE "sb_publishable_[A-Za-z0-9_-]+" src/online.js | head -1)
+          R=$(curl -sS --fail-with-body --max-time 20 --retry 4 --retry-delay 10 --retry-all-errors \
+            -X POST "$URL/rest/v1/rpc/prezzo_arma" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{"a":"mine"}') \
+            || { echo "::error::Supabase non risponde: forse il progetto è in pausa. Riattivalo da https://supabase.com/dashboard"; exit 1; }
+          echo "Risposta: $R"
+          [ "$R" = "60" ] || { echo "::error::Risposta inattesa dal database: $R"; exit 1; }

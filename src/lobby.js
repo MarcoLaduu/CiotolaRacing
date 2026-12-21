@@ -3,6 +3,7 @@ import {CARS} from './auto.js';
 import {Host,Ospite,nuovoCodice,rid} from './net.js';
 import {Gara} from './gara.js';
 import {Store} from './armi.js';
+import {Musica} from './musica.js';
 import {pistaDi,pistaSalvata,giriDi} from './pista.js';
 import {SimRemota,istantanea,eventiImportanti,espandiInput} from './remota.js';
 
@@ -119,6 +120,7 @@ $('onReady').addEventListener('click',()=>{const mine=lobbyData&&lobbyData.playe
   if(isHost){const p=players.get(me);if(p.ci!==null)p.pronto=!p.pronto;lobbyHost()}else net.invia({t:'pronto',v:!mine.pronto})});
 function renderLobby(){
   if(!lobbyData)return;const L=lobbyData,mine=L.players.find(p=>p.id===me);
+  if(L.pista)Musica.prepara(pistaDi(L.pista).id);
   $('onPista').textContent=L.pista?'Pista: '+pistaDi(L.pista).nome+' · '+giriDi(L.pista)+' giri':'';
   [...$('onGrid').children].forEach((b,i)=>{const chi=L.players.find(p=>p.ci===i);b.disabled=!!chi&&chi.id!==me;b.setAttribute('aria-pressed',!!mine&&mine.ci===i)});
   const r=$('onReady');r.disabled=!mine||mine.ci===null;r.textContent=mine&&mine.pronto?'Pronto ✓ (tocca per annullare)':'Pronto!';

@@ -109,9 +109,9 @@ function render(){
   for(const el of boxes){el.innerHTML='';
     if(Account.user){const nm=document.createElement('button');nm.type='button';nm.className='nm';nm.title='Cambia nome';nm.textContent=(Store.nome||Account.user.email||'Profilo')+' ✎';nm.addEventListener('click',apriNome);
       const out=document.createElement('button');out.className='go wh';out.type='button';out.textContent='ESCI';out.addEventListener('click',()=>Account.logout());
-      const sync=document.createElement('span');sync.className='help';sync.textContent=Account.profilo?'online':'…';el.append(nm,sync,out)}
+      const sync=document.createElement('span');sync.className='help';sync.textContent=Account.profilo?'online':Account.giu?'server non raggiungibile':'…';el.append(nm,sync,out)}
     else{const b=document.createElement('button');b.className='go';b.type='button';const g=document.createElement('span');g.className='g';b.append(g,' ACCEDI');b.title='Accedi con Google';
-      b.addEventListener('click',()=>Account.login().catch(e=>alert('Login non riuscito: '+e.message)));el.append(b)}}
+      b.addEventListener('click',()=>{b.disabled=true;Account.login().catch(e=>{b.disabled=false;alert('Accesso non riuscito. '+e.message)})});el.append(b)}}
 }
 Account.on(render);Store.on(render);
 /* cambio del nome del profilo */

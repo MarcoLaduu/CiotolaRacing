@@ -89,11 +89,13 @@ Porti un'arma sola. Si compra con le monete e si equipaggia dal Garage.
 
 ## Musica
 
-Due brani originali fatti con Suno: "Griglia di partenza" per i menu e "Tre giri, zero cavalleria" per la gara. La musica parte appena il browser lo permette, cioè subito oppure al primo tocco o tasto. Il pulsante ♪ (in alto nella schermata iniziale e nella pausa) la spegne e si ricorda la scelta.
+Brani originali fatti con Suno: "Griglia di partenza" per i menu e uno per ogni pista, ispirato all'ambientazione (`src/audio/`). La musica parte appena il browser lo permette, cioè subito oppure al primo tocco o tasto. Il pulsante ♪ (in alto nella schermata iniziale e nella pausa) la spegne e si ricorda la scelta.
 
 ## Account e salvataggi
 
 Si può giocare senza account: monete e armi restano salvate nel browser. Con l'accesso Google, monete e armi vengono salvate online e ti seguono su ogni dispositivo, anche quando usi il telefono come controller.
+
+Il piano gratuito di Supabase mette in pausa i progetti poco usati, e con lui si fermano accesso, Online e modalità TV. L'azione `.github/workflows/supabase-sveglio.yml` fa una lettura ogni due giorni per evitarlo e, se il server non risponde, fallisce (GitHub avvisa via email). In quel caso si riattiva dalla dashboard di Supabase.
 
 ## Struttura del progetto
 

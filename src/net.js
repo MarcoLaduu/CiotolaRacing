@@ -1,6 +1,6 @@
 /* Rete: stanza con codice (Supabase Realtime per incontrarsi) + collegamento diretto WebRTC tra i dispositivi.
    Se il collegamento diretto non riesce, i messaggi passano comunque dal canale della stanza (più lento). */
-import {sb} from './online.js';
+import {sb,serverSu,erroreServer} from './online.js';
 
 /* STUN (gratis, Google) per trovarsi + TURN Metered (piano gratuito) come ponte quando il collegamento diretto è bloccato */
 const TURN={username:'5ef30ddda04f32b06469cd0a',credential:'GPB8GSyToJaU/0nE'};
@@ -43,6 +43,8 @@ class Stanza extends Emitter{
   constructor(code,me){super();this.code=code;this.me=me||rid();this.peers=new Map();this.ch=null}
   apri(){
     return new Promise((res,rej)=>{
+      /* se il server è giù lo diciamo subito, senza aspettare la scadenza */
+      serverSu().then(su=>{if(!su)rej(erroreServer())});
       this.ch=sb.channel('ciotola:'+this.code,{config:{broadcast:{self:false,ack:false}}});
       this.ch.on('broadcast',{event:'m'},({payload})=>{if(payload&&(payload.to===this.me||payload.to==='*'||(payload.to==='host'&&this.isHost)))this.rx(payload)});
       const t=setTimeout(()=>rej(new Error('Connessione alla stanza scaduta')),12000);

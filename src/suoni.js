@@ -125,8 +125,8 @@ export const Suoni={
   /* pioggia di sottofondo: k da 0 (niente) a 1 */
   pioggia(k){
     if(!pronto()||(!acqua&&!k))return;
-    if(!acqua){const s=loopRumore(),h=A.createBiquadFilter(),l=A.createBiquadFilter(),g=A.createGain();h.type='highpass';h.frequency.value=900;l.type='lowpass';l.frequency.value=6500;g.gain.value=0;s.connect(h);h.connect(l);l.connect(g);g.connect(bus);s.start();acqua={s,g}}
-    acqua.g.gain.setTargetAtTime(.075*k,A.currentTime,.3)},
+    if(!acqua){const s=loopRumore(),h=A.createBiquadFilter(),l=A.createBiquadFilter(),g=A.createGain();h.type='highpass';h.frequency.value=900;l.type='lowpass';l.frequency.value=4500;g.gain.value=0;s.connect(h);h.connect(l);l.connect(g);g.connect(bus);s.start();acqua={s,g}}
+    acqua.g.gain.setTargetAtTime(.025*k,A.currentTime,.3)},
   /* ogni fotogramma: auto dei giocatori sullo schermo */
   aggiorna(cars,attivo){
     orecchie=cars;if(!pronto())return;const t=A.currentTime,k=1/Math.sqrt(Math.max(1,cars.length));

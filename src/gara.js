@@ -61,7 +61,7 @@ $('again').addEventListener('click',()=>cfg.rifai());
 
 /* cfg: {racers:[{id,ci,human,arma,nome}], viewers:[{id,ctrl}], saveFor, rifai} */
 function avvia(c){
-  cfg=c;play.hidden=false;Musica.vai('gara');
+  cfg=c;play.hidden=false;{const p=(c.sim&&c.sim.pista)||c.pista||pistaSalvata();Musica.prepara(p);Musica.vai(p)}
   for(const s in keys)Object.assign(keys[s],pad());
   mostra('endOv',false);mostra('pauseOv',false);$('count').textContent='';
   play.classList.toggle('multi',c.viewers.length>1);play.classList.toggle('tv',!!c.tv);
