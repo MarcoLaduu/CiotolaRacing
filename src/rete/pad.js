@@ -1,10 +1,11 @@
 /* Telefono come controller: entra nella stanza della TV, sceglie il pilota e guida */
-import {CARS} from './auto.js';
+import {CARS} from '../contenuti/auto.js';
 import {Ospite,rid} from './net.js';
-import {Store,icona} from './armi.js';
+import {Store,icona} from '../contenuti/armi.js';
 import {Account} from './online.js';
-import {BONUS} from './sim.js';
-import {Musica} from './musica.js';
+import {BONUS} from '../gara/sim.js';
+import {Musica} from '../audio/musica.js';
+import {apriDisponi,chiudiDisponi,Disposizione} from '../comandi/disponi.js';
 
 const $=id=>document.getElementById(id);
 const scr=$('pad'),S={join:$('padJoin'),lobby:$('padLobby'),ctrl:$('padCtrl'),fine:$('padFine')};
@@ -12,7 +13,7 @@ let os=null,onBack=null,mio=null,lobbyData=null,wake=null,sendT=0,last='';
 const k={brk:0,hb:0,fire:0,left:0,right:0,ult:0};
 const ME=(()=>{try{let v=sessionStorage.getItem('ciotola_pad');if(!v){v='pad-'+rid();sessionStorage.setItem('ciotola_pad',v)}return v}catch(e){return'pad-'+rid()}})();
 
-function mostra(n){for(const x in S)S[x].hidden=x!==n;scr.hidden=false}
+function mostra(n){if(n!=='ctrl')chiudiDisponi(true);for(const x in S)S[x].hidden=x!==n;scr.hidden=false;if(n==='ctrl')Disposizione.applica('pad')}
 export function apriPad(back,code){
   onBack=back;mostra('join');Musica.vai(null);
   try{$('padName').value=localStorage.getItem('ciotola_nome')||Store.nome||''}catch(e){}
@@ -50,6 +51,8 @@ function griglia(){
   CARS.forEach((c,i)=>{const b=document.createElement('button');b.type='button';const im=document.createElement('img');im.className='px';im.src=c.face;im.alt='';const s=document.createElement('span');s.textContent=c.p;b.append(im,s);
     b.addEventListener('click',()=>os&&os.invia({t:'pilota',ci:i}));g.append(b)});
 }
+/* prova e sistema i tasti del controller prima della gara: si torna alla stanza con SALVA o ANNULLA */
+$('padDisponi').addEventListener('click',()=>{mostra('ctrl');apriDisponi('pad',()=>{if(!S.ctrl.hidden&&!inGara)mostra('lobby')})});
 $('padReady').addEventListener('click',()=>{const me=lobbyData&&lobbyData.players.find(p=>p.id===ME);if(me)os.invia({t:'pronto',v:!me.pronto})});
 function renderLobby(){
   const L=lobbyData,me=L.players.find(p=>p.id===ME);
@@ -65,14 +68,14 @@ function renderLobby(){
 function msg(o){
   if(o.t==='lobby'){lobbyData=o;$('padErr').hidden=true;if(!S.join.hidden)mostra('lobby');renderLobby();
     if(!o.players.find(p=>p.id===ME)&&os)os.invia({t:'profilo',...mio})}
-  else if(o.t==='via'){const me=lobbyData&&lobbyData.players.find(p=>p.id===ME);if(me&&me.ci!==null){$('cFace').src=CARS[me.ci].face;$('cUltN').textContent=CARS[me.ci].u.toUpperCase()}mostra('ctrl');lockWake();avviso('Via in arrivo!',1500)}
+  else if(o.t==='via'){inGara=true;chiudiDisponi(true);const me=lobbyData&&lobbyData.players.find(p=>p.id===ME);if(me&&me.ci!==null){$('cFace').src=CARS[me.ci].face;$('cUltN').textContent=CARS[me.ci].u.toUpperCase()}mostra('ctrl');lockWake();avviso('Via in arrivo!',1500)}
   else if(o.t==='stato')stato(o);
   else if(o.t==='vibra'){try{navigator.vibrate&&navigator.vibrate(o.ms)}catch(e){}}
-  else if(o.t==='fine')fine(o);
-  else if(o.t==='lobbyBack'){mostra('lobby');relWake()}
+  else if(o.t==='fine'){inGara=false;fine(o)}
+  else if(o.t==='lobbyBack'){inGara=false;mostra('lobby');relWake()}
   else if(o.t==='chiusa'){esci();alert('La TV ha chiuso la stanza')}
 }
-let icoFor=null;
+let icoFor=null,contro=false,inGara=false;
 function stato(o){
   $('cPos').textContent=o.rank+'°/'+o.tot;$('cLap').textContent='Giro '+o.lap+'/'+o.laps;
   const hp=$('cHp');hp.style.width=Math.max(0,o.hp*100)+'%';hp.style.background=o.hp<.25?'#ff3b3b':o.hp<.5?'#ffb347':'#57d26b';
@@ -80,11 +83,13 @@ function stato(o){
   if(icoFor!==o.arma){icona($('cIco').getContext('2d'),o.arma);icoFor=o.arma}$('cSec').style.width=(o.bar.v*100)+'%';$('cSec').style.background=o.bar.col;
   const u=$('cUlt'),p=o.ult||0;u.style.setProperty('--u',(p*100)+'%');if(u.classList.contains('pronta')!==(p>=1)){u.classList.toggle('pronta',p>=1);if(p>=1)try{navigator.vibrate&&navigator.vibrate([40,40,40])}catch(e){}}
   if(o.count>0)avviso(String(o.count),400);else if(o.dead)avviso('Sei saltato in aria!',500);
+  else if(o.contro){avviso('⟲ CONTROMANO!',300);if(!contro)try{navigator.vibrate&&navigator.vibrate([60,60,60])}catch(e){}}
+  contro=!!o.contro;
 }
 let avT=0;function avviso(t,ms){const m=$('cMsg');m.textContent=t;m.hidden=false;clearTimeout(avT);avT=setTimeout(()=>m.hidden=true,ms)}
 async function fine(o){
   mostra('fine');relWake();const bonus=BONUS[o.rank-1]||3,tot=o.coins+bonus;
-  $('fTitle').textContent=o.rank===1?'Hai vinto!':'Sei arrivato '+o.rank+'°';
+  $('fTitle').textContent=o.rank===1?'Hai vinto!':o.arr===false?'Gara finita: sei '+o.rank+'°':'Sei arrivato '+o.rank+'°';
   const p=$('fCoins');p.textContent='Monete: '+o.coins+' + '+bonus+' di piazzamento = '+tot;
   if(Store.online){try{await Store.add(tot);p.textContent+=' (totale '+Store.data.monete+', salvate)'}catch(e){p.textContent+=' (errore nel salvataggio)'}}
   else p.textContent+=' (non salvate: fai il login per tenerle)';

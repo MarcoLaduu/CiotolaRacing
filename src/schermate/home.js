@@ -1,6 +1,6 @@
 /* Sfondo comune dei menu (la pista scelta, in pixel art) e schermata iniziale con le auto che sfrecciano una alla volta */
-import {car,CARS} from './auto.js';
-import {Pista} from './pista.js';
+import {car,CARS} from '../contenuti/auto.js';
+import {Pista} from '../contenuti/pista.js';
 
 const cv=document.getElementById('sfondo'),g=cv.getContext('2d');
 const T=Pista,PX=2,RIF=14; // punto del rettilineo di partenza

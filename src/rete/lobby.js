@@ -1,10 +1,10 @@
 /* Modalità online: ognuno gioca dal suo dispositivo. Chi crea la stanza fa da host e calcola la gara. */
-import {CARS} from './auto.js';
+import {CARS} from '../contenuti/auto.js';
 import {Host,Ospite,nuovoCodice,rid} from './net.js';
-import {Gara} from './gara.js';
-import {Store} from './armi.js';
-import {Musica} from './musica.js';
-import {pistaDi,pistaSalvata,giriDi} from './pista.js';
+import {Gara} from '../gara/gara.js';
+import {Store} from '../contenuti/armi.js';
+import {Musica} from '../audio/musica.js';
+import {pistaDi,pistaSalvata,giriDi} from '../contenuti/pista.js';
 import {SimRemota,istantanea,eventiImportanti,espandiInput} from './remota.js';
 
 const $=id=>document.getElementById(id);

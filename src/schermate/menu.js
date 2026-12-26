@@ -1,14 +1,14 @@
-import {Musica} from './musica.js';
-import {P,pat,car,CARS} from './auto.js';
-import {Gara} from './gara.js';
-import {Store} from './armi.js';
-import {Account} from './online.js';
-import {apriTV} from './tv.js';
-import {apriPad} from './pad.js';
-import {apriOnline} from './lobby.js';
+import {Musica} from '../audio/musica.js';
+import {P,pat,car,CARS} from '../contenuti/auto.js';
+import {Gara} from '../gara/gara.js';
+import {Store} from '../contenuti/armi.js';
+import {Account} from '../rete/online.js';
+import {apriTV} from '../rete/tv.js';
+import {apriPad} from '../rete/pad.js';
+import {apriOnline} from '../rete/lobby.js';
 import {mostraGarage} from './garage.js';
 import {Sfondo} from './home.js';
-import {ARMA,icona} from './armi.js';
+import {ARMA,icona} from '../contenuti/armi.js';
 
 /* Menu di scelta del pilota */
 {
@@ -25,6 +25,10 @@ let cur=0,t=0;
 try{const s=+localStorage.getItem('ciotola_pilota');if(s>=0&&s<CARS.length)cur=s}catch(e){}
 const LBL=[['Velocità','v'],['Accelerazione','a'],['Manovrabilità','m'],['Resistenza','r']];
 
+/* descrizione della mossa su schermi bassi: riquadro scorrevole, sfumato in fondo finché c'è altro testo da leggere */
+const udesc=document.getElementById('udesc');
+function altroTesto(){udesc.classList.toggle('piu',udesc.scrollTop+udesc.clientHeight<udesc.scrollHeight-2)}
+udesc.addEventListener('scroll',altroTesto,{passive:true});addEventListener('resize',altroTesto);
 function pick(i){
   cur=(i+CARS.length)%CARS.length;const k=CARS[cur];
   document.documentElement.style.setProperty('--car',k.ui);
@@ -34,7 +38,7 @@ function pick(i){
   document.getElementById('cname').textContent=k.v.n;
   const f=document.getElementById('face');f.src=k.face;f.alt='Ritratto pixelato di '+k.p;
   document.getElementById('uname').textContent=k.u;
-  document.getElementById('udesc').textContent=k.ud;
+  {const d=document.getElementById('udesc');d.textContent=k.ud;d.scrollTop=0;altroTesto()}
   document.getElementById('go').textContent=(due!==null)?'CORRI IN 2':'CORRI CON '+k.p.toUpperCase();
   document.getElementById('stats').innerHTML=LBL.map(([lab,key])=>key==='v'
     ?`<div class="stat"><span>${lab}</span><span class="fixed">uguale per tutti</span></div>`

@@ -10,6 +10,8 @@ Gioco **vibe coded**: scritto chiacchierando con Claude (Anthropic), una richies
 
 Tre o quattro giri, sei o più auto, nessuna regola di cavalleria. Spara, piazza mine, lancia molotov: le auto distrutte esplodono e lasciano monete in pista. Chi le raccoglie le spende in Garage. All'arrivo c'è un bonus in monete in base al piazzamento.
 
+Quando tagliano il traguardo i primi tre la gara finisce per tutti: gli altri restano nella posizione che avevano in quel momento.
+
 La velocità massima è uguale per tutti. Chi è indietro riceve una piccola spinta e la scia di chi sta davanti, così la gara resta aperta fino all'ultima curva.
 
 ## Piste
@@ -23,7 +25,7 @@ Si scelgono col pulsante **PISTA** (nella scelta del pilota, nella stanza online
 | Monte sotto la pioggia | Tecnica: stretta e tortuosa, l'asfalto bagnato tiene meno | 3 |
 | Canyon | Due scorciatoie sterrate: più corte, ma lente e strette | 3 |
 
-Per aggiungerne una basta una voce in `PISTE` (`src/pista.js`): punti del tracciato, larghezza, tenuta e, se servono, le scorciatoie. Il lato del mondo non deve superare i 4096 px.
+Per aggiungerne una basta una voce in `PISTE` (`src/contenuti/pista.js`): punti del tracciato, larghezza, tenuta e, se servono, le scorciatoie. Il lato del mondo non deve superare i 4096 px.
 
 ## Modalità
 
@@ -42,23 +44,29 @@ Il computer ha tre livelli, da scegliere col pulsante **COMPUTER** (nella scelta
 |---|---|---|---|---|
 | Guida | frecce o WASD | WASD | frecce | levetta sinistra o croce, A o RT gas, B o LT freno |
 | Derapata | Spazio | Spazio | Shift destro | X o LB |
-| Spara | X o K | F | . | RB |
-| Mossa finale | C o L | G | - | Y |
+| Spara | X o K | F | . o 0 del tastierino | RB |
+| Mossa finale | C o L | G | - o 1 del tastierino | Y |
 | Pausa | Esc o P | | | Start |
 
-Tieni la derapata in curva: quando lasci parte un mini-turbo. Le scintille sulle ruote diventano arancioni quando il turbo è carico, azzurre quando è al massimo.
+Questi sono i tasti predefiniti. Dal pulsante **COMANDI** (nel menu principale e nella pausa) si cambiano: due tasti per azione, per ogni schema (da solo, G1, G2). Se scegli un tasto già usato, i due si scambiano; G1 e G2 non possono condividerne uno. Esc, P e Tab restano per la pausa e i menu. **Ripristina tasti predefiniti** torna a quelli della tabella. La scelta resta salvata nel browser.
+
+Tieni la derapata in curva: quando lasci parte un mini-turbo. Le scintille sulle ruote diventano arancioni quando il turbo è carico, azzurre quando è al massimo. Derapare carica anche un po' la mossa finale.
+
+Se ti giri e vai contro il senso della pista compare l'avviso **CONTROMANO!**, con un bip, finché non riprendi la direzione giusta.
 
 Con un controller collegato si gioca anche nei menu: croce o levetta per spostarsi, A per confermare, B per tornare indietro. In 2 giocatori il primo controller è G1, il secondo G2.
 
 Sul telefono ci sono i tasti a schermo ◀ ▶, freno, gas, derapata, FUOCO e MOSSA. Nel controller da telefono l'acceleratore può restare automatico.
 
+I tasti a schermo si spostano e si ingrandiscono: **COMANDI → DISPONI I TASTI** per la gara sul telefono, **DISPONI I TASTI** nella stanza per il controller della modalità TV. Trascini un tasto per spostarlo; col cursore cambi la dimensione di quello scelto, o di tutti se non ne hai scelto nessuno. **RIPRISTINA** torna alla disposizione di fabbrica. Anche questa resta salvata.
+
 ## Piloti e mosse finali
 
-Ogni auto ha accelerazione, manovrabilità e resistenza diverse, ma la somma dei punti è la stessa per tutti. La mossa finale si carica col tempo, più in fretta se sei indietro, se colpisci o se vieni colpito.
+Ogni auto ha accelerazione, manovrabilità e resistenza diverse, ma la somma dei punti è la stessa per tutti. La mossa finale si carica col tempo, più in fretta se sei indietro, se colpisci, se vieni colpito o se derapi.
 
 | Pilota | Mossa finale | Cosa fa |
 |---|---|---|
-| Gungui | Fumata Verde | Una nube verde che appanna e rallenta chi ci entra |
+| Gungui | Fumata Verde | Una nube verde alle sue spalle che appanna e rallenta chi lo segue |
 | Porcelli | Posto di Blocco | Sirena e ganasce alle auto vicine |
 | Jlavio | Sfera Cattura | Una sfera a ricerca che blocca l'auto davanti per 3 secondi |
 | Fabrizio | Pestone | Sneaker giganti dal cielo sulle auto davanti |
@@ -70,7 +78,9 @@ Ogni auto ha accelerazione, manovrabilità e resistenza diverse, ma la somma dei
 | Marcolino | Virus | Comandi invertiti e schermo in tilt alle 5 auto davanti |
 | Bubu | Cortocircuito | Una scarica salta da un'auto all'altra (fino a 4): motore spento per un attimo |
 
-Auto e mosse sono state bilanciate simulando migliaia di gare tra computer. I numeri stanno in cima a `src/sim.js`: `COEF` è il valore di ogni punto delle statistiche, `CARICA` è la velocità di carica di ogni mossa.
+Auto e mosse sono state bilanciate simulando migliaia di gare tra computer. I numeri stanno in cima a `src/gara/sim.js`: `COEF` è il valore di ogni punto delle statistiche, `CARICA` è la velocità di carica di ogni mossa, `ULT_DRIFT` quanto carica la derapata.
+
+Per rifare i conti: `node scripts/bilancia.js [gare] [livello]`. Ogni gara si corre due volte con lo stesso seme, la seconda con la mossa di un pilota spenta: il **valore** di una mossa è quante posizioni perde quel pilota senza. Il computer non deriva, quindi gli si conta una derapata "virtuale" in curva per caricare la mossa come farebbe un giocatore. Tra computer il Virus vale meno che contro un giocatore, a cui inverte davvero i comandi.
 
 ## Garage
 
@@ -89,7 +99,7 @@ Porti un'arma sola. Si compra con le monete e si equipaggia dal Garage.
 
 ## Musica
 
-Brani originali fatti con Suno: "Griglia di partenza" per i menu e uno per ogni pista, ispirato all'ambientazione (`src/audio/`). La musica parte appena il browser lo permette, cioè subito oppure al primo tocco o tasto. Il pulsante ♪ (in alto nella schermata iniziale e nella pausa) la spegne e si ricorda la scelta.
+Brani originali fatti con Suno: "Griglia di partenza" per i menu e uno per ogni pista, ispirato all'ambientazione (`src/audio/brani/`). La musica parte appena il browser lo permette, cioè subito oppure al primo tocco o tasto. Il pulsante ♪ (in alto nella schermata iniziale e nella pausa) la spegne e si ricorda la scelta.
 
 ## Account e salvataggi
 
@@ -100,33 +110,47 @@ Il piano gratuito di Supabase mette in pausa i progetti poco usati, e con lui si
 ## Struttura del progetto
 
 ```
-index.html          tutte le schermate (menu, garage, lobby, controller, gara)
-src/main.js         punto di ingresso
-src/home.js         schermata iniziale animata e sfondo dei menu
-src/menu.js         navigazione e scelta del pilota
-src/gara.js         grafica della gara con Phaser 4, HUD, schermo diviso, podio
-src/pista.js        piste: tracciati, ambientazioni, scorciatoie e disegno del mondo
-src/scelta.js       schermata di scelta della pista
-src/suoni.js        effetti sonori sintetizzati: motore, armi, mosse finali, gara
-src/sim.js          simulazione: fisica, IA (3 livelli), armi, mosse finali, bilanciamento
-src/remota.js       stato della gara inviato in rete e ricostruito dagli ospiti
-src/net.js          collegamento WebRTC diretto, con ripiego tramite Supabase
-src/lobby.js        modalità online
-src/tv.js           modalità TV
-src/pad.js          telefono come controller
-src/garage.js       negozio delle armi
-src/armi.js         armi, icone e salvataggio di monete e armi
-src/online.js       accesso Google con Supabase
-src/auto.js         auto in pixel art e dati dei piloti
-src/facce.js        facce dei piloti in pixel art
-src/pista.js        la pista e la città intorno
-src/livello.js      pulsante del livello del computer
-src/orizzontale.js  blocco in orizzontale sui telefoni
-src/musica.js       musica di menu e gara in loop, con pulsante ♪ ON/OFF
-src/audio/          i brani (fatti con Suno)
-src/stile.css       stile di tutte le schermate
-supabase/           script SQL del database
-scripts/deploy.js   pubblicazione su GitHub Pages
+index.html               tutte le schermate (menu, garage, lobby, controller, gara)
+src/
+  main.js                punto di ingresso
+  stile.css              stile di tutte le schermate
+  gara/
+    sim.js               simulazione: fisica, IA (3 livelli), armi, mosse finali, bilanciamento
+    gara.js              grafica della gara con Phaser 4, HUD, schermo diviso, podio
+  contenuti/
+    pista.js             piste: tracciati, ambientazioni, scorciatoie e disegno del mondo
+    auto.js              auto in pixel art e dati dei piloti
+    facce.js             facce dei piloti in pixel art
+    armi.js              armi, icone e salvataggio di monete e armi
+  schermate/
+    home.js              schermata iniziale animata e sfondo dei menu
+    menu.js              navigazione e scelta del pilota
+    scelta.js            schermata di scelta della pista
+    garage.js            negozio delle armi
+    livello.js           pulsante del livello del computer
+    installa.js          installazione del gioco come app
+    orizzontale.js       blocco in orizzontale sui telefoni
+  comandi/
+    controller.js        controller (gamepad) in gara e nei menu
+    tasti.js             tasti personalizzabili e schermata COMANDI
+    disponi.js           tasti a schermo spostabili e ridimensionabili
+  rete/
+    online.js            accesso Google con Supabase
+    net.js               collegamento WebRTC diretto, con ripiego tramite Supabase
+    lobby.js             modalità online
+    remota.js            stato della gara inviato in rete e ricostruito dagli ospiti
+    tv.js                modalità TV
+    pad.js               telefono come controller
+  audio/
+    musica.js            musica di menu e gara in loop, con pulsante ♪ ON/OFF
+    suoni.js             effetti sonori sintetizzati: motore, armi, mosse finali, gara
+    brani/               i brani (fatti con Suno)
+public/                  icone, manifest e service worker
+supabase/                script SQL del database
+scripts/
+  deploy.js              pubblicazione su GitHub Pages
+  bilancia.js            simulazioni per bilanciare le mosse finali
+docs/                    il sito compilato (lo crea npm run build, non va modificato a mano)
 ```
 
 ## Sviluppo

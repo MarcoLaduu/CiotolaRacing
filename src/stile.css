@@ -308,7 +308,10 @@ button{font:inherit;color:inherit}
   .ult{padding:4px 8px;border-width:2px}
   .ult b{font-size:7px}
   .ult strong{font-size:17px}
-  .ult p{font-size:13px;line-height:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  /* descrizione della mossa: si vede tutta scorrendo col dito dentro il riquadro (3 righe visibili) */
+  .ult p{font-size:13px;line-height:1.1;max-height:3.3em;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding-right:6px;scrollbar-width:thin;scrollbar-color:var(--car) rgba(0,0,0,.35)}
+  .ult p.piu{-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent);mask-image:linear-gradient(to bottom,#000 55%,transparent)}
+  .ult p::-webkit-scrollbar{width:4px}.ult p::-webkit-scrollbar-thumb{background:var(--car)}.ult p::-webkit-scrollbar-track{background:rgba(0,0,0,.35)}
   .armabox{gap:8px}.armabox canvas{width:48px;height:30px}
   #menu .btns{gap:10px}
   #menu .btns .go{min-height:36px;font-size:9px;padding:0 12px}
@@ -491,7 +494,7 @@ button{font:inherit;color:inherit}
 @media (orientation:landscape) and (max-height:360px){
   #menu .stats .stat:first-child{display:none}
   #menu .who{gap:10px}
-  #menu .ult p{-webkit-line-clamp:2}
+  #menu .ult p{max-height:2.2em}
   .pick{padding-bottom:4px}
   .slot img{max-width:28px}
 }
@@ -643,3 +646,51 @@ body.padnav :focus{outline:4px dashed #fff;outline-offset:3px}
 @media (orientation:landscape) and (max-height:500px){#menu .btns{flex-wrap:nowrap;gap:8px}#menu .btns .go{padding:0 8px}#menu .btns :is(.btnDiff,.btnPista){padding:0 6px;flex:none}}
 @media (orientation:landscape) and (max-height:500px){#online #onHost{gap:5px}#onHost :is(.btnDiff,.btnPista){min-height:28px}}
 #onHost>:is(.btnDiff,.btnPista){margin-right:10px}
+
+/* ---------- avviso contromano (uno per schermo) ---------- */
+.contro{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font:22px/1.3 'Press Start 2P',monospace;color:#fff;background:#d62828;padding:14px 20px;border:4px solid #000;box-shadow:6px 6px 0 #000,0 0 0 4px #fff inset;white-space:nowrap;pointer-events:none;animation:contro .5s steps(2) infinite}
+.contro span{display:inline-block;font-size:1.3em;vertical-align:-2px}
+@keyframes contro{50%{background:#7a0f16;color:#ffd23f}}
+.vhud.small .contro{font-size:12px;padding:8px 12px}
+#play.tv .vhud .contro{font-size:calc(34 * var(--u));padding:calc(14 * var(--u)) calc(22 * var(--u))}
+@media (prefers-reduced-motion:reduce){.contro{animation:none}}
+
+/* ---------- schermata COMANDI ---------- */
+#tastiOv{position:fixed;z-index:60}
+.tastibox{width:min(640px,100%)}
+.tastisez{display:flex;flex-direction:column;gap:10px}
+.tastisez h3{font:13px 'Press Start 2P',monospace;color:var(--acc);margin:6px 0 0}
+.tastisez+.tastisez{border-top:4px solid var(--line);padding-top:12px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{flex:1;min-height:40px;padding:0 10px;background:#2a2438;color:var(--ink);border:3px solid #000;box-shadow:3px 3px 0 #000;font:10px 'Press Start 2P',monospace;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--acc);color:#16131f}
+.tasti{border-collapse:collapse;width:100%}
+.tasti th{font:10px 'Press Start 2P',monospace;color:var(--mute);text-align:left;padding:4px 6px;font-weight:normal}
+.tasti tbody th{color:var(--ink);font-size:11px}
+.tasti td{padding:3px 4px;width:32%}
+.tasto{width:100%;min-height:38px;background:#16131f;color:var(--ink);border:3px solid #000;box-shadow:inset 0 0 0 2px var(--line),3px 3px 0 #000;font:11px 'Press Start 2P',monospace;cursor:pointer}
+.tasto.vuoto{color:#6a6080}
+.tasto.attesa{background:var(--acc);color:#16131f;animation:pronta2 .5s steps(2) infinite}
+.tasto:focus-visible,.tabs button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#tastiMsg{min-height:1.3em;font-size:17px}
+@media (orientation:landscape) and (max-height:500px){.tastibox{gap:8px}.tasto{min-height:30px;font-size:9px}.tasti th{font-size:8px}.tasti tbody th{font-size:9px}.tabs button{min-height:32px;font-size:8px}#tastiMsg{font-size:14px}}
+
+/* ---------- tasti a schermo disposti dal giocatore ---------- */
+/* misura: mostra anche i tasti nascosti (il gas col gas automatico) per sapere quanto sono grandi */
+.misura .touch .gas,.disponi .touch .gas{display:inline-block!important}
+/* libero: ogni tasto ha la sua posizione (centro) e la sua scala */
+.libero .touch,.libero .cleft,.libero .cright{display:contents}
+.libero .touch button,.libero .cb{position:absolute;margin:0;transform:translate(-50%,-50%) scale(var(--s,1));z-index:2}
+.libero .touch button.on,.libero .cb.on{transform:translate(-50%,-50%) scale(var(--s,1)) translate(3px,3px)}
+.disponi .touch button,.disponi .cb{outline:3px dashed rgba(255,255,255,.85);outline-offset:4px;cursor:grab}
+.disponi .touch button.sel,.disponi .cb.sel{outline:4px solid var(--acc);z-index:3}
+#play.disponi .pause,#play.disponi #mini{visibility:hidden}
+#play.solotasti #gioco,#play.solotasti #huds,#play.solotasti #count{visibility:hidden}
+#play.solotasti{background:repeating-linear-gradient(45deg,#1d1828 0 24px,#221c2f 24px 48px)}
+.dispbar{position:absolute;left:50%;top:max(10px,var(--st));transform:translateX(-50%);z-index:10;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;width:min(760px,calc(100% - 20px));padding:10px 14px;background:var(--panel);border:4px solid #000;box-shadow:0 0 0 3px var(--acc),6px 6px 0 3px #000}
+.dispbar .dtit{margin:0;width:100%;text-align:center;font:10px/1.5 'Press Start 2P',monospace;color:var(--ink)}
+.dispbar .dsize{display:flex;align-items:center;gap:10px;font:9px 'Press Start 2P',monospace;color:var(--acc)}
+.dispbar input[type=range]{width:min(220px,40vw);accent-color:var(--acc)}
+.dispbar .btns{gap:8px}
+.dispbar .go{min-height:38px;padding:0 12px;font-size:10px}
+@media (max-height:420px){.dispbar{padding:6px 10px;gap:4px 10px}.dispbar .dtit{font-size:8px}.dispbar .go{min-height:32px;font-size:8px}}

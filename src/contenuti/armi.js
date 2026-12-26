@@ -27,7 +27,7 @@ const ICO={
 export function icona(c,id){c.clearRect(0,0,32,20);const i=ICO[id];if(i)pat(c,0,(20-i.m.length)>>1,i.m,i.c)}
 
 /* salvataggio: sul dispositivo se non hai fatto il login, online se sei collegato */
-import {Account} from './online.js';
+import {Account} from '../rete/online.js';
 const KEY='ciotola_garage';
 export const Store={
   data:{monete:0,owned:['leggera'],arma:'leggera'},online:false,nome:null,listeners:new Set(),

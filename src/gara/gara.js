@@ -1,12 +1,14 @@
 /* Grafica della gara con Phaser 4: disegna lo stato della simulazione, una telecamera (e un'interfaccia) per ogni giocatore sullo schermo */
 import Phaser from 'phaser';
-import {car,CARS} from './auto.js';
-import {Pista as T,disegnaMini,pistaDi,pistaSalvata} from './pista.js';
-import {Store,icona} from './armi.js';
-import {Musica} from './musica.js';
+import {car,CARS} from '../contenuti/auto.js';
+import {Pista as T,disegnaMini,pistaDi,pistaSalvata} from '../contenuti/pista.js';
+import {Store,icona} from '../contenuti/armi.js';
+import {Musica} from '../audio/musica.js';
 import {Sim,CD,BONUS,NOINPUT,MOSSE,livelloSalvato,MAXS,DRIFT} from './sim.js';
-import {Suoni} from './suoni.js';
-import {Controller} from './controller.js';
+import {Suoni} from '../audio/suoni.js';
+import {Controller} from '../comandi/controller.js';
+import {Tasti} from '../comandi/tasti.js';
+import {Disposizione} from '../comandi/disponi.js';
 /* quale controller guida quale schermo: il primo fa G1 (o il giocatore da solo), il secondo G2 */
 const PAD={solo:0,p1:0,p2:1};
 
@@ -21,11 +23,7 @@ const dormi=()=>{if(scena)scena.scene.pause();if(game)game.loop.sleep()};
 const api={avvia,avviaSolo,onEsci:null,sim:()=>scena&&scena.sim,chiudi(){Suoni.reset();Musica.vai('menu');dormi();play.hidden=true;hudsEl.innerHTML='';mostra('endOv',false);mostra('pauseOv',false)}};
 
 /* ---------- comandi da tastiera e touch ---------- */
-const SCHEMI={
-  solo:{ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'hb',KeyX:'fire',KeyK:'fire',KeyF:'fire',KeyC:'ult',KeyL:'ult',KeyG:'ult'},
-  p1:{KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right',Space:'hb',KeyF:'fire',KeyG:'ult'},
-  p2:{ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',ShiftRight:'hb',Period:'fire',Numpad0:'fire',Slash:'ult',Numpad1:'ult'},
-};
+/* i tasti di ogni schema (da solo, G1, G2) li sceglie il giocatore nella schermata COMANDI: vedi tasti.js */
 const pad=()=>({up:0,down:0,left:0,right:0,hb:0,fire:0,alt:0,ult:0});
 const keys={solo:pad(),p1:pad(),p2:pad()};
 /* sul telefono l'acceleratore è automatico (si spegne dalla pausa): tu sterzi, freni e spari */
@@ -35,7 +33,7 @@ function mostraGas(){document.body.classList.toggle('gasauto',TOUCH&&gasAuto);do
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.btnAuto')){gasAuto=!gasAuto;try{localStorage.setItem('ciotola_gasauto',gasAuto?'1':'0')}catch(_){}mostraGas()}});
 mostraGas();
 const toInput=k=>{const u=k.ult||k.ultP;k.ultP=0;const auto=TOUCH&&gasAuto&&k===keys.solo;return{thr:auto?(k.down?0:1):k.up,brk:k.down,steer:k.right-k.left,hb:k.hb,fire:k.fire,alt:k.alt,ult:u,auto:auto?1:0}};
-function onKey(e,v){if(play.hidden)return;let used=false;for(const s in SCHEMI){const a=SCHEMI[s][e.code];if(a){keys[s][a]=v;if(a==='ult'&&v)keys[s].ultP=1;used=true}}if(used)e.preventDefault()}
+function onKey(e,v){if(play.hidden)return;let used=false;const M=Tasti.mappa();for(const s in M){const a=M[s][e.code];if(a){keys[s][a]=v;if(a==='ult'&&v)keys[s].ultP=1;used=true}}if(used)e.preventDefault()}
 addEventListener('keydown',e=>{onKey(e,1);if(!play.hidden&&(e.code==='Escape'||e.code==='KeyP'))scena&&scena.togglePause()});
 addEventListener('keyup',e=>onKey(e,0));
 document.querySelectorAll('.touch button').forEach(b=>{
@@ -61,7 +59,7 @@ $('again').addEventListener('click',()=>cfg.rifai());
 
 /* cfg: {racers:[{id,ci,human,arma,nome}], viewers:[{id,ctrl}], saveFor, rifai} */
 function avvia(c){
-  cfg=c;play.hidden=false;{const p=(c.sim&&c.sim.pista)||c.pista||pistaSalvata();Musica.prepara(p);Musica.vai(p)}
+  cfg=c;play.hidden=false;Disposizione.applica('gara');{const p=(c.sim&&c.sim.pista)||c.pista||pistaSalvata();Musica.prepara(p);Musica.vai(p)}
   for(const s in keys)Object.assign(keys[s],pad());
   mostra('endOv',false);mostra('pauseOv',false);$('count').textContent='';
   play.classList.toggle('multi',c.viewers.length>1);play.classList.toggle('tv',!!c.tv);
@@ -130,11 +128,11 @@ function creaHud(c){
   el.innerHTML=`<div class="hud"><div class="hl"><img class="px face" alt=""><div><div class="pos"></div><div class="hname"></div><div class="bars"><i class="hp"><b></b></i></div><div class="hsec"><canvas class="px" width="32" height="20"></canvas><i><b></b></i></div></div></div>
     <div class="hr"><b class="lap"></b><span class="time"></span><br><span class="best help"></span><div class="coins"><span class="coin"></span><span class="cn">0</span></div></div></div>
     <div class="spd"><span class="sv">0</span> <small>km/h</small></div><div class="banner" hidden></div>
-    <div class="hult"><span class="un"></span><i><b></b></i></div><div class="fog"></div><div class="glitch"></div>`;
+    <div class="hult"><span class="un"></span><i><b></b></i></div><div class="fog"></div><div class="glitch"></div><div class="contro" hidden><span>⟲</span> CONTROMANO!</div>`;
   hudsEl.append(el);
   const q=s=>el.querySelector(s);
   el.querySelector('.face').src=c.k.face;q('.hname').textContent=c.nome;
-  return{el,pos:q('.pos'),lap:q('.lap'),time:q('.time'),best:q('.best'),cn:q('.cn'),coins:q('.coins'),hp:q('.hp b'),sec:q('.hsec'),secIco:q('.hsec canvas'),secBar:q('.hsec b'),spd:q('.sv'),ban:q('.banner'),ult:q('.hult'),un:q('.hult .un'),ub:q('.hult b'),fog:q('.fog'),gl:q('.glitch'),icoFor:null,bT:0,uOk:null};
+  return{el,pos:q('.pos'),lap:q('.lap'),time:q('.time'),best:q('.best'),cn:q('.cn'),coins:q('.coins'),hp:q('.hp b'),sec:q('.hsec'),secIco:q('.hsec canvas'),secBar:q('.hsec b'),spd:q('.sv'),ban:q('.banner'),ult:q('.hult'),un:q('.hult .un'),ub:q('.hult b'),fog:q('.fog'),gl:q('.glitch'),contro:q('.contro'),icoFor:null,bT:0,uOk:null};
 }
 
 class Scena extends Phaser.Scene{
@@ -278,6 +276,7 @@ class Scena extends Phaser.Scene{
           break}
         case 'flat':this.banner(v,'Gomme forate!');this.shake(v,4);break;
         case 'lap':this.banner(v,e.lap===S.laps-1?'Ultimo giro!':'Giro '+(e.lap+1)+'/'+S.laps);break;
+        case 'fine':for(const vv of this.view){if(!vv.c.done)this.banner(vv,'Gara finita! Sei '+vv.c.rank+'°')}Suoni.conto(true);break;
         case 'finish':if(v){this.banner(v,e.rank===1?'Primo posto!':'Arrivato '+e.rank+'°');v.cam.zoomTo(v.zoom*1.25,1500,'Sine.easeOut')}break;
         case 'coin':this.emit(this.E.luccichio,e.x,e.y,8);if(v){const b=v.hud.coins;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}break;
         case 'via':for(const vv of this.view)vv.cam.flash(180,255,230,160);break;
@@ -380,6 +379,9 @@ class Scena extends Phaser.Scene{
     if(cfg.inputs)Object.assign(inputs,cfg.inputs());
     S.step(dt,inputs);
     if(cfg.onTick)cfg.onTick(S,dt);
+    /* contromano: bip ripetuto e una vibrazione leggera finché non ti giri */
+    for(const v of this.view){if(!v.c.contro||this.shown){v.cmT=0;continue}
+      v.cmT=(v.cmT||0)-dt;if(v.cmT<=0){v.cmT=.75;Suoni.contromano();if(v.ctrl in PAD)Controller.vibra(PAD[v.ctrl],.25,90)}}
     // conto alla rovescia
     const el=$('count');let txt='';
     if(S.state==='count'){const n=Math.ceil(S.countT-.6);txt=n>3?'':String(n)}else if(S.raceT<.9)txt='VIA!';
@@ -442,8 +444,9 @@ class Scena extends Phaser.Scene{
       v.cam.centerOn(v.camX+ox,v.camY+oy)}
     if(this.pioggia){const v=this.view[0],solo=this.view.length===1&&!MOTO.matches;this.pioT=(this.pioT||0)+dt;
       this.pioggia.setTilePosition(this.pioT*(MOTO.matches?60:190)+(solo?v.camX*v.cam.zoom:0),-this.pioT*(MOTO.matches?270:860)+(solo?v.camY*v.cam.zoom:0));Suoni.pioggia(this.shown?0:1)}
-    Suoni.aggiorna(this.view.map(v=>v.c),S.state==='race'&&!this.shown);
-    if(S.allHumansDone()){this.endT+=dt;if(this.endT>1.2&&!this.shown&&(S.cars.every(c=>c.done)||this.endT>9))this.showResults()}
+    Suoni.aggiorna(this.view.map(v=>v.c),S.state!=='count'&&!this.shown);
+    /* arrivati i primi tre la gara è chiusa per tutti (sim.js): un attimo per leggere il banner, poi i risultati */
+    if(S.state==='fine'){this.endT+=dt;if(this.endT>1.8&&!this.shown)this.showResults()}
     this.hud();
   }
   /* pannello di gara: ogni valore si scrive nella pagina solo quando cambia (60 scritture al secondo per niente pesano su telefoni e TV) */
@@ -467,11 +470,12 @@ class Scena extends Phaser.Scene{
       put('over',!!c.over,x=>h.sec.classList.toggle('over',x));
       const ok=c.ult>=1;
       put('ult',Math.round(c.ult*200)/2,x=>h.ub.style.width=x+'%');
-      const tasto=v.ctrl in PAD&&Controller.attivo(PAD[v.ctrl])?'premi Y':TASTO[v.ctrl]||'PRONTA';
+      const tasto=v.ctrl in PAD&&Controller.attivo(PAD[v.ctrl])?'premi Y':tastoMossa(v.ctrl);
       put('carica',ok,x=>x&&Suoni.pronta());
       put('ok',ok?tasto:'',x=>{h.ult.classList.toggle('pronta',!!x);h.un.textContent=c.k.u+(x?' · '+x:'')});
       put('fog',c.fx.blind>0?Math.round(Math.min(1,c.fx.blind/.4)*70)/100:0,x=>h.fog.style.opacity=x);
       put('tilt',c.fx.tilt>0,x=>h.gl.classList.toggle('on',x));
+      put('contro',!!c.contro&&!this.shown,x=>h.contro.hidden=!x);
       if(v===this.view[0]&&v.ctrl==='solo'){put('tu',Math.round(c.ult*200)/2,x=>touchUlt.style.setProperty('--u',x+'%'));put('tok',ok,x=>touchUlt.classList.toggle('pronta',x))}}
     /* minimappa: il tracciato si disegna una volta su una tela a parte, a ogni fotogramma solo le auto */
     const m=$('mini'),mc=m.getContext('2d'),mw=m.width,mh=m.height,{s,ox,oy}=T.minimap(m,mw,mh);
@@ -484,12 +488,13 @@ class Scena extends Phaser.Scene{
     Musica.pausa(true);Suoni.silenzio();
     this.shown=true;const S=this.sim,r=S.results(),humans=S.cars.filter(c=>c.human);
     const first=humans.length===1?humans[0]:null;
-    $('endTitle').textContent=first?(first.rank===1?'HAI VINTO!':'SEI ARRIVATO '+first.rank+'°'):'VINCE '+r[0].nome.toUpperCase()+'!';
+    const pos=first&&r.indexOf(first)+1;
+    $('endTitle').textContent=first?(pos===1?'HAI VINTO!':first.done?'SEI ARRIVATO '+pos+'°':'GARA FINITA: SEI '+pos+'°'):'VINCE '+r[0].nome.toUpperCase()+'!';
     const pod=$('podio');pod.innerHTML='';
     [1,0,2].forEach(i=>{const c=r[i];if(!c)return;const g=document.createElement('div');g.className='gradino g'+(i+1);
       const im=document.createElement('img');im.className='px';im.src=c.k.face;im.alt='';
       const nm=document.createElement('span');nm.className='nm';nm.textContent=c.nome;
-      const tm=document.createElement('span');tm.className='tm';tm.textContent=(c.nome!==c.k.p?c.k.p+' · ':'')+(c.done?fmt(c.ft):'in gara');
+      const tm=document.createElement('span');tm.className='tm';tm.textContent=(c.nome!==c.k.p?c.k.p+' · ':'')+(c.done?fmt(c.ft):'non arrivato');
       const bl=document.createElement('div');bl.className='blocco';bl.textContent=i+1;
       g.append(im,nm,tm,bl);pod.append(g)});
     const ol=$('rank');ol.innerHTML='';
@@ -497,7 +502,7 @@ class Scena extends Phaser.Scene{
       const n=document.createElement('span');n.className='n';n.textContent=(i+1)+'°';
       const im=document.createElement('img');im.className='px';im.src=c.k.face;im.alt='';
       const nm=document.createElement('span');nm.textContent=c.nome;
-      const tt=document.createElement('span');tt.className='t';tt.textContent=c.done?fmt(c.ft):'in gara';
+      const tt=document.createElement('span');tt.className='t';tt.textContent=c.done?fmt(c.ft):'non arrivato';
       li.append(n,im,nm,tt);ol.append(li)});
     $('endCoins').textContent='';
     humans.forEach(c=>{const pos=r.indexOf(c),bonus=BONUS[pos]||3,tot=c.coins+bonus,d=document.createElement('div');$('endCoins').append(d);
@@ -513,6 +518,7 @@ class Scena extends Phaser.Scene{
 export function armaBar(c){if(c.pri)return{v:c.heat,col:c.over?'#ff3b3b':'#ffb347'};const r=1-Math.max(0,c.secT)/CD[c.sec];return{v:r,col:r<1?'#6f7a99':'#6fb1ff'}}
 function fmt(t){const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2)}
 
-const TASTO={solo:matchMedia('(pointer:coarse)').matches?'PRONTA':'premi C',p1:'premi G',p2:'premi -'};
+/* scritta sul pannello della mossa pronta: il tasto scelto dal giocatore (sul telefono c'è il pulsante MOSSA) */
+function tastoMossa(ctrl){if(!(ctrl in PAD)||(ctrl==='solo'&&TOUCH))return'PRONTA';const t=Tasti.primo(ctrl,'ult');return t?'premi '+t:'PRONTA'}
 const touchUlt=document.querySelector('.touch .ult');
 export const Gara=api;

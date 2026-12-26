@@ -2,7 +2,7 @@
    Usano lo stesso contesto e la stessa uscita della musica, quindi il tasto ♪ spegne anche loro.
    Motore e gomme: solo le auto dei giocatori sullo schermo. Tutto il resto si sente in base alla distanza dal giocatore più vicino. */
 import {Musica} from './musica.js';
-import {MAXS,MGS} from './sim.js';
+import {MAXS,MGS} from '../gara/sim.js';
 
 let A=null,bus=null,rumore=null;
 const voci=new Map(); // id auto -> nodi del motore e delle gomme
@@ -114,6 +114,8 @@ export const Suoni={
   colpo(d){suono(undefined,0,.22,(r,n)=>{const f=Math.max(420,1500-d*22)*caso(.96,1.04);n('square',f,f*.7,.05,.6,0,.001);if(d>=20)r('bandpass',900,300,.12,.9)})},
   /* 3, 2, 1, via */
   conto(via){suono(undefined,0,.4,(r,n)=>n('square',via?880:440,via?880:440,via?.55:.16,.5),true)},
+  /* contromano: due note basse e insistenti, si ripete finché non ti giri */
+  contromano(){suono(undefined,0,.32,(r,n)=>{n('square',330,330,.12,.55);n('square',247,247,.18,.55,.15)},true)},
   pronta(){suono(undefined,0,.3,(r,n)=>[659,880,1319].forEach((f,i)=>n('triangle',f,f,.16,.7,i*.07)))},
   /* mitragliatrici: seguono la fiammata della canna, così il ritmo è giusto anche per chi gioca online come ospite.
      Al massimo tre alla volta, le più vicine, con quella del giocatore sempre dentro. */

@@ -170,7 +170,7 @@ const PILOTS=[
 const PICK=[2,2,0,1,2,1,2,0,1,1,0];
 const KEY=['gungui','porcelli','jlavio','fabrizio','jollinas','pino','borighedda','jimmy','dm5','marcolino','bubu'];
 const ST=[[2,3,5],[3,4,3],[4,3,3],[4,5,1],[3,3,4],[2,4,4],[5,2,3],[3,2,5],[4,4,2],[5,3,2],[3,3,4]];
-const UD=['Intorno a lui si alza una nube di fumo verde: chi ci entra vede appannato per qualche secondo.',
+const UD=['Si lascia dietro una nube di fumo verde: chi lo segue ci finisce dentro, vede appannato e rallenta.',
  'Sirena e paletta: le auto intorno a lui si ritrovano le ganasce, sterzano male e rallentano.',
  "Lancia una sfera sull'auto davanti: resta chiusa dentro, ferma in pista, per 3 secondi.",
  'Una sneaker gigante cade dal cielo e schiaccia le auto davanti a lui: piatte e lente per qualche secondo.',

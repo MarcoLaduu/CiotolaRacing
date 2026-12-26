@@ -1,5 +1,5 @@
 /* Garage: acquisto ed equipaggiamento delle armi */
-import {ARMI,Store,icona} from './armi.js';
+import {ARMI,Store,icona} from '../contenuti/armi.js';
 
 const $=id=>document.getElementById(id);
 const scr=$('garage'),list=$('garmi');

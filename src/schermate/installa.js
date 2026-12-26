@@ -4,7 +4,7 @@ const giaApp=()=>matchMedia('(display-mode: fullscreen), (display-mode: standalo
 const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let invito=null;
 
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('../sw.js').catch(()=>{});
 
 function aggiorna(){btn.hidden=giaApp()||!(invito||ios)}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();invito=e;aggiorna()});

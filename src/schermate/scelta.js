@@ -1,5 +1,5 @@
 /* Scelta della pista: i pulsanti "PISTA: ..." aprono le schede dei tracciati. La scelta resta salvata sul dispositivo. */
-import {PISTE,Pista,geometria,disegnaMini,pistaDi,pistaSalvata,salvaPista,giriDi} from './pista.js';
+import {PISTE,Pista,geometria,disegnaMini,pistaDi,pistaSalvata,salvaPista,giriDi} from '../contenuti/pista.js';
 const ov=document.getElementById('pistaOv'),box=document.getElementById('piste');
 let da=null;
 const COL={tramonto:'#ffb38a',porto:'#7fd4ff',monte:'#9fd08a',canyon:'#ffc070'};

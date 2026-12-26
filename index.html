@@ -31,6 +31,7 @@
       <button class="go wh" id="hOnline" type="button">ONLINE</button>
       <button class="go wh" id="hTV" type="button">MODALITÀ TV</button>
       <button class="go wh" id="hGarage" type="button">GARAGE</button>
+      <button class="go wh btnComandi" id="hComandi" type="button">COMANDI</button>
     </nav>
     <p class="blink">PREMI INVIO PER PARTIRE</p>
     <button class="linkpad" id="hPad" type="button">Sei sul telefono e c'è una TV? Usa come controller</button>
@@ -50,6 +51,21 @@
   <p class="gerr" id="nomeErr" hidden></p>
   <div class="btns"><button class="go" type="submit" id="nomeSalva">SALVA</button><button class="go wh" type="button" id="nomeAnnulla">ANNULLA</button></div>
 </form></div>
+
+<div class="ov" id="tastiOv" hidden><div class="box tastibox" role="dialog" aria-labelledby="tastiT">
+  <div class="pistatop"><h2 id="tastiT">Comandi</h2><button class="go wh" id="tastiChiudi" type="button">CHIUDI</button></div>
+  <section id="tastiTast" class="tastisez">
+    <div class="tabs" id="tastiSchemi" role="group" aria-label="Chi gioca"><button type="button" data-s="solo">DA SOLO</button><button type="button" data-s="p1">2 GIOC.: G1</button><button type="button" data-s="p2">2 GIOC.: G2</button></div>
+    <table class="tasti"><thead><tr><th></th><th>Tasto 1</th><th>Tasto 2</th></tr></thead><tbody id="tastiTab"></tbody></table>
+    <p class="help" id="tastiMsg" aria-live="polite"></p>
+    <button class="go wh" id="tastiReset" type="button">RIPRISTINA TASTI PREDEFINITI</button>
+  </section>
+  <section id="tastiTouch" class="tastisez">
+    <h3>Tasti a schermo</h3>
+    <p class="help">Spostali e ingrandiscili come preferisci. Vale per la gara sul telefono; il controller della modalità TV si dispone dalla sua stanza.</p>
+    <div class="btns"><button class="go" id="tastiDisponi" type="button">DISPONI I TASTI</button><button class="go wh" id="tastiDispReset" type="button">RIPRISTINA POSIZIONI</button></div>
+  </section>
+</div></div>
 
 <div class="ov" id="pistaOv" hidden><div class="box pistabox" role="dialog" aria-labelledby="pistaT">
   <div class="pistatop"><h2 id="pistaT">Scegli la pista</h2><button class="go wh" id="pistaChiudi" type="button">CHIUDI</button></div>
@@ -150,6 +166,7 @@
       <p class="who-step">Scegli il tuo pilota</p>
       <div class="padgrid" id="padGrid"></div>
       <button class="go" id="padReady" type="button" disabled>Pronto!</button>
+      <button class="go wh" id="padDisponi" type="button">DISPONI I TASTI</button>
       <ul class="tvlist small" id="padList"></ul>
     </div>
   </section>
@@ -179,7 +196,7 @@
   <div class="touch l"><button type="button" data-k="left" aria-label="Sinistra">◀</button><button type="button" data-k="right" aria-label="Destra">▶</button></div>
   <div class="touch r"><button type="button" class="brk" data-k="down" aria-label="Freno">▼</button><button type="button" data-k="hb" aria-label="Freno a mano">↯</button><button type="button" class="gas" data-k="up" aria-label="Acceleratore">▲</button></div>
   <div class="touch f"><button type="button" class="ult" data-k="ult" aria-label="Mossa finale">MOSSA</button><button type="button" class="fire" data-k="fire" aria-label="Spara">FUOCO</button></div>
-  <div class="ov" id="pauseOv" hidden><div class="box"><h2>Pausa</h2><div class="btns"><button class="go" id="resume" type="button">Riprendi</button><button class="go wh" id="quit" type="button">Esci al menu</button><button class="go wh btnMusica" type="button">♪ ON</button><button class="go wh btnAuto" type="button">GAS AUTOMATICO: SÌ</button></div></div></div>
+  <div class="ov" id="pauseOv" hidden><div class="box"><h2>Pausa</h2><div class="btns"><button class="go" id="resume" type="button">Riprendi</button><button class="go wh" id="quit" type="button">Esci al menu</button><button class="go wh btnMusica" type="button">♪ ON</button><button class="go wh btnAuto" type="button">GAS AUTOMATICO: SÌ</button><button class="go wh btnComandi" id="pauseComandi" type="button">COMANDI</button></div></div></div>
   <div class="ov fine" id="endOv" hidden><div class="finebox"><h2 id="endTitle">Arrivo!</h2><div class="finegrid"><div class="podio" id="podio"></div><div class="fineside"><ol class="rank" id="rank"></ol><div class="endcoins" id="endCoins"></div><div class="btns"><button class="go" id="again" type="button">Rigioca</button><button class="go wh" id="toMenu" type="button">Cambia pilota</button><button class="go wh" id="endGarage" type="button">Garage</button></div></div></div></div></div>
 </div>
 

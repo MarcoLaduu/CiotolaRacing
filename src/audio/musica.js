@@ -1,14 +1,14 @@
 /* Musica: un brano per i menu e uno per ogni pista, in loop continuo (Web Audio, con dissolvenza tra un giro e l'altro).
    Parte appena il browser lo permette: subito se può, altrimenti al primo tocco, clic o tasto. */
-import {pistaSalvata} from './pista.js';
+import {pistaSalvata} from '../contenuti/pista.js';
 /* le chiavi delle gare sono gli id delle piste. fine = dove ricomincia (prima della coda che sfuma), xf = dissolvenza,
    vol = regolato perché tutti suonino forte uguale (misurati: da -15,3 a -15,7 LUFS) */
 const BRANI={
-  menu:{url:new URL('./audio/menu.mp3',import.meta.url).href,fine:162.5,xf:2.5,vol:.55},
-  tramonto:{url:new URL('./audio/citta.mp3',import.meta.url).href,fine:139.9,xf:1.2,vol:.59},
-  porto:{url:new URL('./audio/porto.mp3',import.meta.url).href,fine:130.8,xf:1.5,vol:.57},
-  monte:{url:new URL('./audio/monte.mp3',import.meta.url).href,fine:131.8,xf:1.2,vol:.56},
-  canyon:{url:new URL('./audio/canyon.mp3',import.meta.url).href,fine:132.5,xf:2,vol:.59},
+  menu:{url:new URL('./brani/menu.mp3',import.meta.url).href,fine:162.5,xf:2.5,vol:.55},
+  tramonto:{url:new URL('./brani/citta.mp3',import.meta.url).href,fine:139.9,xf:1.2,vol:.59},
+  porto:{url:new URL('./brani/porto.mp3',import.meta.url).href,fine:130.8,xf:1.5,vol:.57},
+  monte:{url:new URL('./brani/monte.mp3',import.meta.url).href,fine:131.8,xf:1.2,vol:.56},
+  canyon:{url:new URL('./brani/canyon.mp3',import.meta.url).href,fine:132.5,xf:2,vol:.59},
 };
 const AC=window.AudioContext||window.webkitAudioContext;
 let ctx=null,master=null,duck=null,cur=null,voglio='menu',pausa=false,muto=false;
