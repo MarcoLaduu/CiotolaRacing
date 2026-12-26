@@ -2,7 +2,7 @@
    (predizione con la velocità + smussatura) così l'auto si muove fluida anche con 20 aggiornamenti al secondo. */
 import {Sim,FX,DRIFT} from '../gara/sim.js';
 
-const IMPORTANTI=new Set(['boom','lap','finish','coin','via','flat','molotov','respawn','mossa','preso','pestone','ganasce','tilt','punto','corto','blast','launch','posa','lancio','fine']);
+const IMPORTANTI=new Set(['boom','lap','finish','coin','via','flat','molotov','respawn','mossa','preso','pestone','ganasce','tilt','punto','corto','impiattato','blast','launch','posa','lancio','fine']);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 
 /* --- lato host: impacchetta lo stato --- */
@@ -47,7 +47,7 @@ export class SimRemota extends Sim{
       let da=t.a-c.a;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;c.a+=da*Math.min(1,14*dt);
       if(c.inv>0)c.inv-=dt;c.flashT-=dt;c.muzT-=dt;for(const k of FX)if(c.fx[k]>0)c.fx[k]=Math.max(0,c.fx[k]-dt)}
     for(const b of this.bullets){b.x+=b.vx*dt;b.y+=b.vy*dt}
-    for(const p of this.proj){p.t0+=dt;if(p.t==='razzo'||p.t==='sfera'||p.t==='siringa'){p.x+=Math.cos(p.a)*p.v*dt;p.y+=Math.sin(p.a)*p.v*dt}else{p.x+=p.vx*dt;p.y+=p.vy*dt;p.h=Math.sin(Math.PI*Math.min(1,p.t0/p.dur))}}
+    for(const p of this.proj){p.t0+=dt;if(p.t==='razzo'||p.t==='sfera'||p.t==='siringa'||p.t==='culurgione'){p.x+=Math.cos(p.a)*p.v*dt;p.y+=Math.sin(p.a)*p.v*dt}else{p.x+=p.vx*dt;p.y+=p.vy*dt;p.h=Math.sin(Math.PI*Math.min(1,p.t0/p.dur))}}
     for(const k2 of this.coins)k2.t+=dt;
     this.clock+=dt;if(this.state==='count')this.countT-=dt;else this.raceT+=dt;
     if(this.slowT>0)this.slowT-=dt;

@@ -3,7 +3,7 @@ import {FACES} from './facce.js';
 const P=(c,x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
 function shade(h,f){const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const T=f<0?0:255,a=Math.abs(f);r=Math.round(r+(T-r)*a);g=Math.round(g+(T-g)*a);b=Math.round(b+(T-b)*a);return'#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1)}
 function pat(c,x,y,rows,map){rows.forEach((row,j)=>[...row].forEach((ch,i)=>{if(map[ch])P(c,x+i,y+j,1,1,map[ch])}))}
-const F={A:['010','101','111','101','101'],B:['110','101','110','101','110'],D:['110','101','101','101','110'],E:['111','100','110','100','111'],F:['111','100','110','100','100'],G:['011','100','101','101','011'],P:['110','101','110','100','100'],S:['011','100','010','001','110'],U:['101','101','101','101','111'],O:['010','101','101','101','010'],1:['010','110','010','010','111'],2:['110','001','010','100','111'],4:['101','101','111','001','001'],0:['010','101','101','101','010'],3:['110','001','010','001','110'],X:['101','101','010','101','101']};
+const F={A:['010','101','111','101','101'],I:['111','010','010','010','111'],T:['111','010','010','010','010'],B:['110','101','110','101','110'],D:['110','101','101','101','110'],E:['111','100','110','100','111'],F:['111','100','110','100','100'],G:['011','100','101','101','011'],P:['110','101','110','100','100'],S:['011','100','010','001','110'],U:['101','101','101','101','111'],O:['010','101','101','101','010'],1:['010','110','010','010','111'],2:['110','001','010','100','111'],4:['101','101','111','001','001'],0:['010','101','101','101','010'],3:['110','001','010','001','110'],X:['101','101','010','101','101']};
 function text(c,s,cx,y,col){const W=s.length*4-1,x=cx-(W>>1);[...s].forEach((ch,i)=>F[ch].forEach((r,j)=>[...r].forEach((b,k)=>{if(b==='1')P(c,x+i*4+k,y+j,1,1,col)})))}
 
 /* forme: ws=parabrezza, rs..re=tetto, re..rwe=lunotto */
@@ -102,6 +102,13 @@ const D={
  ghost:()=>g=>{const c=g.c,y=g.rs+3;P(c,g.cx-5,y,3,4,'#111');P(c,g.cx+2,y,3,4,'#111');P(c,g.cx-2,y+6,4,3,'#111')},
  glow:(col)=>g=>{const c=g.c;c.globalAlpha=.25+.15*((g.t>>2)%2);P(c,g.x0-2,g.y0-1,g.w+4,g.l+2,col);c.globalAlpha=g.v.alpha||1},
  code:()=>g=>{const c=g.c,rows=[[0,6],[2,9],[2,4],[0,7],[2,10],[4,5],[0,3]];rows.forEach(([ix,len],i)=>{const y=g.y0+3+i*2;if(y<g.ws)P(c,g.x0+4+ix,y,len,1,'#39ff14')});for(let i=0;i<3;i++)P(c,g.x0+4+(i%2)*2,g.rwe+1+i*2,8-i*2,1,'#39ff14');(g.t>>3)%2&&P(c,g.x0+14,g.y0+15,2,2,'#39ff14')},
+ coperchio:()=>g=>{const c=g.c,cx=g.cx,cy=(g.rs+g.re)>>1,r=Math.min(10,(g.w>>1)-2);
+  for(let y=-r;y<=r;y++){const w=Math.round(Math.sqrt(r*r-y*y));P(c,cx-w,cy+y,w*2,1,'#c0c7d0')}
+  for(let y=-r+2;y<=r-2;y++){const w=Math.round(Math.sqrt((r-2)**2-y*y));P(c,cx-w,cy+y,w*2,1,'#d9dee4')}
+  P(c,cx-3,cy-1,6,3,'#1a1a1a');P(c,cx-2,cy,4,1,'#5a5a5a');P(c,cx-r+2,cy-r+3,3,1,'#fff')},
+ manici:()=>g=>{const c=g.c,cy=(g.rs+g.re)>>1;for(const x of[g.x0-3,g.x0+g.w])P(c,x,cy-2,3,5,'#1a1a1a')},
+ vapore:()=>g=>{const s=(g.t>>2)%3;for(let i=0;i<3;i++)P(g.c,g.cx-4+i*3,g.y0-2-((i+s)%3)*3,2,2,'rgba(255,255,255,.65)')},
+ mestolo:()=>g=>{const c=g.c;P(c,g.x0+g.w-6,g.y0-9,2,12,'#d62828');P(c,g.x0+g.w-8,g.y0-12,6,4,'#9aa1aa');P(c,g.x0+g.w-7,g.y0-11,4,2,'#d9dee4')},
  rame:()=>g=>{const c=g.c;for(const x of[g.x0+1,g.x0+g.w-3]){P(c,x,g.y0+7,2,g.l-14,'#b5652b');P(c,x,g.y0+7,1,g.l-14,'#e8a46a');for(let y=g.y0+12;y<g.end-8;y+=12)P(c,x-1,y,4,2,'#7a3f15')}},
  pericolo:(dy)=>g=>pat(g.c,g.cx-5,g.y0+dy,['.....y.....','....yyy....','...yykyy...','...ykkyy...','..yykyyyy..','..yyykkyy..','.yyyykyyyy.','.yyyykyyyy.','yyyyyyyyyyy'],{y:'#ffd60a',k:'#111'}),
  fulmini:(col)=>g=>{for(const[dx,dy]of[[3,g.rs-g.y0+2],[g.w-9,g.rs-g.y0+2],[3,g.re-g.y0-8],[g.w-9,g.re-g.y0-8]])pat(g.c,g.x0+dx,g.y0+dy,['...yy','..yy.','.yyyy','..yy.','.yy..','yy...'],{y:col})},
@@ -163,13 +170,16 @@ const PILOTS=[
  {p:'Bubu',c:'#ffd60a',u:'Cortocircuito',fx:'sparks',v:[
   {n:'Il Quadro Elettrico',d:'Muscle car grigio metallizzato: fulmini gialli, tubi di rame sui fianchi, cartello di pericolo, BUBU sul baule e cavi colorati che penzolano.',shape:'muscle',body:'#8d99ae',roof:'#7b879c',deco:[D.rame(),D.fulmini('#ffd60a'),D.pericolo(6),D.word('BUBU','#ffd60a',53,'#1a1a1a'),D.cavi()]},
  ]},
+ {p:'Bitt1',c:'#e9c46a',u:'Culurgiones',fx:'steam',v:[
+  {n:'La Pentola',d:'Compatta tonda d\'acciaio a forma di pentola: coperchio lucido con il pomello, manici neri sui fianchi, vapore che esce, un mestolo rosso davanti e BITT1 sul retro.',shape:'compact',body:'#9aa3ad',roof:'#8a939d',deco:[D.manici(),D.coperchio(),D.vapore(),D.mestolo(),D.word('BITT1','#1a1a1a',42,'#d9dee4')]},
+ ]},
 ];
 
 
 /* ---- auto scelte per ogni pilota ---- */
-const PICK=[2,2,0,1,2,1,2,0,1,1,0];
-const KEY=['gungui','porcelli','jlavio','fabrizio','jollinas','pino','borighedda','jimmy','dm5','marcolino','bubu'];
-const ST=[[2,3,5],[3,4,3],[4,3,3],[4,5,1],[3,3,4],[2,4,4],[5,2,3],[3,2,5],[4,4,2],[5,3,2],[3,3,4]];
+const PICK=[2,2,0,1,2,1,2,0,1,1,0,0];
+const KEY=['gungui','porcelli','jlavio','fabrizio','jollinas','pino','borighedda','jimmy','dm5','marcolino','bubu','bitt1'];
+const ST=[[2,3,5],[3,4,3],[4,3,3],[4,5,1],[3,3,4],[2,4,4],[5,2,3],[3,2,5],[4,4,2],[5,3,2],[3,3,4],[3,4,3]];
 const UD=['Si lascia dietro una nube di fumo verde: chi lo segue ci finisce dentro, vede appannato e rallenta.',
  'Sirena e paletta: le auto intorno a lui si ritrovano le ganasce, sterzano male e rallentano.',
  "Lancia una sfera sull'auto davanti: resta chiusa dentro, ferma in pista, per 3 secondi.",
@@ -180,7 +190,8 @@ const UD=['Si lascia dietro una nube di fumo verde: chi lo segue ci finisce dent
  'Siringhe a ricerca su tutte le auto davanti: diventano lente e intontite. Lui è immune ai malus per qualche secondo.',
  'Sparisce come nei gruppi WhatsApp: diventa un fantasma con due spunte grigie, attraversa le auto e nessuno può colpirlo.',
  'Le 5 auto davanti a lui vanno in tilt: comandi invertiti e schermo che glitcha per qualche secondo.',
- 'Una scarica elettrica salta da un\'auto all\'altra, fino a 4 auto vicine: il motore si spegne per un attimo e perdono velocità.'];
+ 'Una scarica elettrica salta da un\'auto all\'altra, fino a 4 auto vicine: il motore si spegne per un attimo e perdono velocità.',
+ 'Lancia a ventaglio tre culurgiones bollenti verso le auto davanti: chi viene centrato scivola sul ripieno e perde aderenza per qualche secondo.'];
 const CARS=PILOTS.map((p,i)=>({p:p.p,ui:p.c,fx:p.fx,u:p.u,ud:UD[i],v:p.v[PICK[i]],hw:SH[p.v[PICK[i]].shape].w/2,hl:SH[p.v[PICK[i]].shape].l/2,a:ST[i][0],m:ST[i][1],r:ST[i][2],face:FACES[KEY[i]]}));
 
 export {P,shade,pat,text,car,PILOTS,CARS};

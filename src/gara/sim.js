@@ -18,9 +18,9 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const wrapA=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
 export const NOINPUT={thr:0,brk:0,steer:0,hb:0,fire:0,alt:0,ult:0};
 /* mosse finali: una per pilota, nell'ordine di CARS */
-export const MOSSE=['fumo','blocco','sfera','pestone','calcio','seduta','rimorchio','vaccino','visualizzato','virus','corto'];
+export const MOSSE=['fumo','blocco','sfera','pestone','calcio','seduta','rimorchio','vaccino','visualizzato','virus','corto','culurgiones'];
 /* stati temporanei (secondi): nell'ordine in cui viaggiano in rete */
-export const FX=['blind','ganasce','preso','piatto','giro','cura','traino','vacc','immune','ghost','tilt','scossa'];
+export const FX=['blind','ganasce','preso','piatto','giro','cura','traino','vacc','immune','ghost','tilt','scossa','unto'];
 /* valore di ogni punto di statistica: base + punti × passo */
 export const COEF={acc:[220,48],grip:[7,.9],turn:[2.35,.13],hp:[100,9]};
 const ULT_T=60;
@@ -46,7 +46,9 @@ export function livelloSalvato(){try{const l=localStorage.getItem('ciotola_diff'
 /* bilanciamento: velocità di carica di ogni mossa (1 = circa un minuto) */
 /* Fumata Verde: [raggio, distanza dietro all'auto, durata] · Cortocircuito: [primo salto, salti successivi, durata, danno] */
 const NUBE=[220,110,6.5],SCOSSA=[300,250,2.2,14];
-export const CARICA={fumo:2.3,blocco:1.9,sfera:1.35,pestone:1.25,calcio:.7,seduta:.5,rimorchio:.85,vaccino:.6,visualizzato:.55,virus:1.4,corto:1.1};
+export const CARICA={fumo:2.3,blocco:1.9,sfera:1.35,pestone:1.25,calcio:.7,seduta:.5,rimorchio:.85,vaccino:.6,visualizzato:.55,virus:1.4,corto:1.1,culurgiones:1.45};
+/* culurgiones di Bitt1: [quanti, apertura del ventaglio (rad), velocità, secondi di 'unto', tenuta mentre si è unti, velocità massima mentre si è unti, danno] */
+export const CULURGIONI=[5,.16,820,4,.3,.6,10];
 
 export class Sim{
   /* racers: [{id, ci, human, arma, nome}] in ordine di griglia (l'ultimo parte dietro) */
@@ -146,7 +148,7 @@ export class Sim{
     if(c.ult<1||c.dead)return 0;
     c.ai.ultWait-=dt;if(c.ai.ultWait>0)return 0;
     const m=MOSSE[c.ci],vic=r=>this.cars.some(o=>o!==c&&!o.dead&&Math.hypot(o.x-c.x,o.y-c.y)<r);
-    const ok={fumo:vic(140),blocco:vic(280),calcio:vic(150),rimorchio:vic(380),corto:vic(240),seduta:c.hp<c.hpMax*.6,visualizzato:c.hp<c.hpMax*.5}[m];
+    const ok={fumo:vic(140),blocco:vic(280),calcio:vic(150),rimorchio:vic(380),corto:vic(240),culurgiones:this.cars.some(o=>o!==c&&!o.dead&&this.prog(o)>this.prog(c)&&Math.hypot(o.x-c.x,o.y-c.y)<550),seduta:c.hp<c.hpMax*.6,visualizzato:c.hp<c.hpMax*.5}[m];
     if(ok===undefined||ok||c.ai.ultWait<-7){c.ai.ultWait=1+Math.random()*3;return 1}
     return 0;
   }
@@ -214,7 +216,7 @@ export class Sim{
     const minaccia=this.proj.some(p=>p.owner!==c.id&&(p.tg===c.id||(p.t==='razzo'&&Math.hypot(p.x-c.x,p.y-c.y)<260)));
     const ok={fumo:dietro(280)>=1||vicini(180)>=2,blocco:vicini(380)>=2||davanti(320)>=1,sfera:davanti(520)>=1,pestone:davanti(700)>=1,
       calcio:vicini(150)>=2||(vicini(130)>=1&&c.ai.ultWait<-4),seduta:c.hp<c.hpMax*.5||c.flat>0,rimorchio:davanti(420)>=1,
-      vaccino:davanti(900)>=2,visualizzato:minaccia||c.hp<c.hpMax*.4,virus:davanti(800)>=2||(davanti(600)>=1&&c.ai.ultWait<-6),corto:vicini(300)>=2||(vicini(290)>=1&&c.ai.ultWait<-6)}[m];
+      vaccino:davanti(900)>=2,visualizzato:minaccia||c.hp<c.hpMax*.4,virus:davanti(800)>=2||(davanti(600)>=1&&c.ai.ultWait<-6),corto:vicini(300)>=2||(vicini(290)>=1&&c.ai.ultWait<-6),culurgiones:altri.filter(o=>this.prog(o)>me&&D(o)>130&&D(o)<540).length>=1&&davanti(120)===0}[m];
     if(ok||c.ai.ultWait<-14){c.ai.ultWait=.5+Math.random()*1.5;return 1}
     return 0;
   }
@@ -238,7 +240,7 @@ export class Sim{
     if(c.fx.vacc>0)steer=clamp(steer+Math.sin(this.clock*2.3+c.ci)*.55,-1,1);
     if(c.flat>0){c.flat-=dt;steer=clamp(steer+Math.sin(this.clock*17)*.45,-1,1)}
     if(c.spikeT>0)c.spikeT-=dt;
-    const fxm=(c.fx.blind>0?.7:1)*(c.fx.tilt>0&&!c.human?.7:1)*(c.fx.ganasce>0?.55:1)*(c.fx.piatto>0?.55:1)*(c.fx.vacc>0?.75:1)*(c.fx.cura>0?1.06:1)*(c.fx.traino>0?.4:1)*(c.fx.scossa>0?.45:1);
+    const fxm=(c.fx.blind>0?.7:1)*(c.fx.tilt>0&&!c.human?.7:1)*(c.fx.ganasce>0?.55:1)*(c.fx.piatto>0?.55:1)*(c.fx.vacc>0?.75:1)*(c.fx.cura>0?1.06:1)*(c.fx.traino>0?.4:1)*(c.fx.scossa>0?.45:1)*(c.fx.unto>0?CULURGIONI[5]:1);
     /* derapata: tenerla a lungo carica il mini-turbo, che parte quando si lascia */
     const drifting=!!inp.hb&&!off&&Math.abs(vs)>DRIFT[0]&&vf>DRIFT[1];
     const finta=!c.human&&!off&&!inp.hb&&Math.abs(steer)>FINTA[0]&&vf>FINTA[1];
@@ -259,7 +261,7 @@ export class Sim{
     if(vf<-150)vf=-150;
     const sf=clamp(vf/130,-1,1);
     c.a+=steer*c.st.turn*sf*dt*(1-(c.human?.38:.28)*Math.min(1,Math.abs(vf)/MAXS))*(drifting?1.25:1);
-    const grip=(inp.hb?1.3:(off?4.5:(c.st.grip-3.2*Math.abs(vf)/MAXS)*T.grip*(sterro?.8:1)))*(c.flat>0?.35:1);
+    const grip=(inp.hb?1.3:(off?4.5:(c.st.grip-3.2*Math.abs(vf)/MAXS)*T.grip*(sterro?.8:1)))*(c.flat>0?.35:1)*(c.fx.unto>0&&!inp.hb?CULURGIONI[4]:1);
     if(inp.hb)vf-=vf*(drifting?.45:.7)*dt;
     vs*=Math.exp(-grip*dt);
     c.vx=fx*vf-fy*vs;c.vy=fy*vf+fx*vs;
@@ -380,6 +382,14 @@ export class Sim{
           if(p.t==='sfera'){if(this.malus(t,'preso',3)){t.vx=t.vy=0;this.e({e:'preso',id:t.id,x:t.x,y:t.y})}}
           else if(this.malus(t,'vacc',3.5)){this.hurt(t,6,this.car(p.owner));this.e({e:'punto',id:t.id,x:t.x,y:t.y})}}
         continue}
+      if(p.t==='culurgione'){ /* vola dritto, curva un po' verso l'auto più vicina che ha davanti */
+        let t=this.car(p.tg);if(!t||t.dead||t.fx.ghost>0){t=null;let bd=600;for(const o of this.cars){if(o.id===p.owner||o.dead||o.fx.ghost>0)continue;const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy);if(d<bd&&Math.abs(wrapA(Math.atan2(dy,dx)-p.a))<.6){bd=d;t=o}}p.tg=t?t.id:null}
+        if(t)p.a+=clamp(wrapA(Math.atan2(t.y-p.y,t.x-p.x)-p.a),-3.2*dt,3.2*dt);
+        p.x+=Math.cos(p.a)*p.v*dt;p.y+=Math.sin(p.a)*p.v*dt;
+        if(p.t0>1.5||T.oltre(p.x,p.y)>10){p.dead=true;this.e({e:'splat',x:p.x,y:p.y});continue}
+        for(const o of this.cars){if(o.id===p.owner||o.dead||o.inv>0||o.fx.ghost>0)continue;if(Math.hypot(o.x-p.x,o.y-p.y)<24){p.dead=true;
+          if(this.malus(o,'unto',CULURGIONI[3])){this.hurt(o,CULURGIONI[6],this.car(p.owner));o.vx*=.85;o.vy*=.85;this.e({e:'impiattato',id:o.id,x:o.x,y:o.y})}else this.e({e:'splat',x:p.x,y:p.y});break}}
+        continue}
       if(p.t==='razzo'){
         let best=null,bd=1e9;for(const c of this.cars){if(c.id===p.owner||c.dead||c.fx.ghost>0)continue;const dx=c.x-p.x,dy=c.y-p.y,d=Math.hypot(dx,dy),ad=Math.abs(wrapA(Math.atan2(dy,dx)-p.a));if(ad<.7&&d<bd){bd=d;best=c}}
         if(best)p.a+=clamp(wrapA(Math.atan2(best.y-p.y,best.x-p.x)-p.a),-1.6*dt,1.6*dt);
@@ -433,16 +443,18 @@ export class Sim{
     else if(m==='pestone')this.bersagli(c,3).forEach((t,i)=>this.hz.push({id:this.uid++,t:'scarpa',tg:t.id,x:t.x,y:t.y,owner:c.id,arm:.9+i*.25,life:2+i*.25}));
     else if(m==='calcio'){c.fx.giro=.7;
       vicini(210).forEach(o=>{const dx=o.x-c.x,dy=o.y-c.y,d=Math.hypot(dx,dy)||1,f=1-d/210*.5;o.vx=o.vx*.3+dx/d*760*f;o.vy=o.vy*.3+dy/d*760*f;o.a+=(Math.random()<.5?-1:1)*(1.6+Math.random());o.flashT=.1;this.hurt(o,22,c);this.e({e:'shake',id:o.id,k:8})})}
-    else if(m==='seduta'){c.hp=c.hpMax;c.fx.cura=4;c.flat=0;for(const k of['ganasce','piatto','vacc','tilt','blind','traino'])c.fx[k]=0}
+    else if(m==='seduta'){c.hp=c.hpMax;c.fx.cura=4;c.flat=0;for(const k of['ganasce','piatto','vacc','tilt','blind','traino','unto'])c.fx[k]=0}
     else if(m==='rimorchio'){const me=this.prog(c),dist=o=>Math.hypot(o.x-c.x,o.y-c.y),vv=vicini(600).filter(o=>o.fx.ghost<=0).sort((a,b)=>dist(a)-dist(b));
       const t=vv.find(o=>this.prog(o)>me)||vv[0];if(t&&this.malus(t,'traino',7))t.towBy=c.id}
-    else if(m==='vaccino'){c.fx.immune=5;for(const k of['ganasce','piatto','vacc','tilt','blind','traino'])c.fx[k]=0;this.bersagli(c,9).forEach(t=>sparo(t,'siringa',600))}
+    else if(m==='vaccino'){c.fx.immune=5;for(const k of['ganasce','piatto','vacc','tilt','blind','traino','unto'])c.fx[k]=0;this.bersagli(c,9).forEach(t=>sparo(t,'siringa',600))}
     else if(m==='visualizzato'){c.fx.ghost=4}
     else if(m==='corto'){const pts=[[c.x,c.y]],ids=[];let da=c;const presi=new Set([c.id]);
       for(let k=0;k<4;k++){const t=this.cars.filter(o=>!presi.has(o.id)&&!o.dead&&o.fx.ghost<=0&&Math.hypot(o.x-da.x,o.y-da.y)<(k?SCOSSA[1]:SCOSSA[0])).sort((a,b)=>Math.hypot(a.x-da.x,a.y-da.y)-Math.hypot(b.x-da.x,b.y-da.y))[0];
         if(!t)break;presi.add(t.id);pts.push([t.x,t.y]);
         if(this.malus(t,'scossa',SCOSSA[2])){t.vx*=.45;t.vy*=.45;this.hurt(t,SCOSSA[3],c);ids.push(t.id)}da=t}
       this.e({e:'corto',pts,ids})}
+    else if(m==='culurgiones'){const [n,ap,v]=CULURGIONI,sp=Math.max(0,c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a));
+      for(let k=0;k<n;k++){const a=c.a+(k-(n-1)/2)*ap;this.proj.push({id:this.uid++,t:'culurgione',tg:null,x:c.x+Math.cos(c.a)*30,y:c.y+Math.sin(c.a)*30,a,v:v+sp,t0:0,owner:c.id})}}
     else if(m==='virus')this.bersagli(c,5).forEach(t=>{if(this.malus(t,'tilt',4))this.e({e:'tilt',id:t.id})});
   }
   traina(c,dt){

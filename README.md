@@ -1,6 +1,6 @@
 # 🏁 CiotolaRacing
 
-Corse in pixel art viste dall'alto tra amici armati fino ai paraurti. Undici piloti, undici auto fatte su misura, armi vere comprate con le monete dei rottami avversari e una mossa finale a testa che non ha alcun senso fisico.
+Corse in pixel art viste dall'alto tra amici armati fino ai paraurti. Dodici piloti, dodici auto fatte su misura, armi vere comprate con le monete dei rottami avversari e una mossa finale a testa che non ha alcun senso fisico.
 
 Gioco **vibe coded**: scritto chiacchierando con Claude (Anthropic), una richiesta alla volta.
 
@@ -77,8 +77,9 @@ Ogni auto ha accelerazione, manovrabilità e resistenza diverse, ma la somma dei
 | Dm5 | Visualizzato | Diventa un fantasma con due spunte grigie: intoccabile |
 | Marcolino | Virus | Comandi invertiti e schermo in tilt alle 5 auto davanti |
 | Bubu | Cortocircuito | Una scarica salta da un'auto all'altra (fino a 4): motore spento per un attimo |
+| Bitt1 | Culurgiones | Cinque culurgiones bollenti a ventaglio verso chi è davanti: chi viene centrato scivola sul ripieno, rallenta e perde aderenza |
 
-Auto e mosse sono state bilanciate simulando migliaia di gare tra computer. I numeri stanno in cima a `src/gara/sim.js`: `COEF` è il valore di ogni punto delle statistiche, `CARICA` è la velocità di carica di ogni mossa, `ULT_DRIFT` quanto carica la derapata.
+Auto e mosse sono state bilanciate simulando migliaia di gare tra computer. I numeri stanno in cima a `src/gara/sim.js`: `COEF` è il valore di ogni punto delle statistiche, `CARICA` è la velocità di carica di ogni mossa, `ULT_DRIFT` quanto carica la derapata, `CULURGIONI` la forza della mossa di Bitt1.
 
 Per rifare i conti: `node scripts/bilancia.js [gare] [livello]`. Ogni gara si corre due volte con lo stesso seme, la seconda con la mossa di un pilota spenta: il **valore** di una mossa è quante posizioni perde quel pilota senza. Il computer non deriva, quindi gli si conta una derapata "virtuale" in curva per caricare la mossa come farebbe un giocatore. Tra computer il Virus vale meno che contro un giocatore, a cui inverte davvero i comandi.
 

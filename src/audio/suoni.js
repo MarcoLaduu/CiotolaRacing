@@ -78,6 +78,7 @@ const MOSSA={
   vaccino:(r,n)=>{for(let i=0;i<3;i++){r('highpass',2600,5200,.13,.55,i*.1);n('sine',880,1500,.09,.35,i*.1)}},
   visualizzato:(r,n)=>{n('sine',880,880,.12,.5);n('sine',1318,1318,.22,.5,.11);r('highpass',4000,900,.7,.18,.1,1,.2)},
   virus:(r,n)=>{for(let i=0;i<10;i++){const f=caso(140,1900);n('square',f,f*caso(.5,1.6),.06,.22,i*.055)}},
+  culurgiones:(r,n)=>{for(let i=0;i<3;i++){r('bandpass',caso(500,800),caso(1600,2400),.16,.7,i*.09,1.5,.02);n('sine',caso(300,380),caso(140,180),.12,.35,i*.09)}r('highpass',2600,1200,.5,.25,.05,1,.15)},
   corto:(r,n)=>{for(let i=0;i<6;i++){r('highpass',caso(1500,4200),900,.06,.8,i*.07);n('sawtooth',caso(70,130),50,.07,.5,i*.07)}},
 };
 const EV={
@@ -86,6 +87,8 @@ const EV={
   lancio:(e)=>suono(e.x,e.y,.5,(r,n)=>{if(e.t==='granate'){n('sine',240,85,.16,1,0,.001);r('lowpass',900,300,.09,.6)}else r('bandpass',700,1900,.24,.8,0,2,.05)}),
   posa:(e)=>suono(e.x,e.y,.5,(r,n)=>{if(e.t==='mina'){n('square',210,120,.05,.5);n('square',1450,1450,.05,.3,.16);n('square',1450,1450,.05,.3,.3)}else for(let i=0;i<6;i++)n('triangle',caso(1900,3600),1500,.05,.35,i*.035)}),
   molotov:(e)=>suono(e.x,e.y,.6,(r,n)=>{for(let i=0;i<4;i++)n('triangle',caso(2400,4800),2000,.07,.3,i*.02);r('lowpass',350,1500,.8,1,.05,.7,.12)}),
+  impiattato:(e)=>suono(e.x,e.y,.55,(r,n)=>{r('lowpass',1400,300,.22,1,0,1.2,.002);n('sine',220,90,.12,.6)}),
+  splat:(e)=>suono(e.x,e.y,.3,(r)=>{r('lowpass',1100,260,.14,.8,0,1,.002)}),
   flat:(e,o)=>suono(o&&o.x,o&&o.y,.6,(r,n)=>{r('highpass',3800,900,.5,.7);n('sine',180,60,.12,.8)}),
   coin:(e)=>suono(e.x,e.y,.24,(r,n)=>{n('square',988,988,.06,.5);n('square',1319,1319,.2,.5,.06)}),
   preso:(e)=>suono(e.x,e.y,.5,(r,n)=>{n('sine',1100,260,.3,.7);for(let i=0;i<3;i++)n('sine',320,300,.09,.6,.35+i*.22)}),

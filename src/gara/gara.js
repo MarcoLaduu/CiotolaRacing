@@ -106,6 +106,7 @@ function makeTextures(s){
     c.strokeStyle='#ffe0e0';c.lineWidth=2;c.beginPath();c.arc(24,24,20,0,7);c.stroke();c.strokeStyle='rgba(255,255,255,.6)';c.beginPath();c.moveTo(4,24);c.lineTo(44,24);c.stroke();c.fillStyle='#fff';c.fillRect(13,11,5,3);c.fillRect(11,14,3,3)});
   canvasTex(s,'scarpa',20,40,(c)=>{const P=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};P(4,0,12,2,'#222');P(2,2,16,36,'#222');P(4,38,12,2,'#222');
     P(4,2,12,35,'#f2efe8');P(3,6,14,28,'#f2efe8');P(3,30,14,7,'#c9a26b');P(5,2,10,2,'#ffffff');P(7,10,6,16,'#d9d3c8');for(let y=11;y<26;y+=3)P(6,y,8,1,'#5a5560');P(15,8,2,20,'#d62828');P(3,8,1,20,'#d62828')});
+  canvasTex(s,'culurgione',8,10,(c)=>{const m=['..dddd..','.dcccdd.','dcckkccd','dccccccd','dcckkccd','dccccccd','dcckkccd','.dcccdd.','..dddd..','........'],k={d:'#a8824e',c:'#f2dcae',k:'#c9a46a'};m.forEach((r,y)=>[...r].forEach((ch,x)=>{if(k[ch]){c.fillStyle=k[ch];c.fillRect(x,y,1,1)}}))});
   canvasTex(s,'siringa',5,18,(c)=>{const P=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};P(2,0,1,5,'#e0e5ea');P(1,5,3,9,'#bfe6ff');P(1,8,3,5,'#ff5964');P(0,14,5,1,'#8d99ae');P(2,15,1,3,'#8d99ae')});
   canvasTex(s,'ganascia',8,10,(c)=>{const P=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};P(0,0,8,10,'#000');P(1,1,6,8,'#ffd23f');P(2,3,4,4,'#3a3a40');P(1,1,6,1,'#fff3a0')});
   canvasTex(s,'spunte',15,8,(c)=>{c.fillStyle='#000';c.fillRect(0,0,15,8);const t=(x,col)=>{c.fillStyle=col;[[0,3],[1,4],[2,5],[3,4],[4,3],[5,2],[6,1]].forEach(([dx,dy])=>c.fillRect(x+dx,dy,1,2))};t(1,'#b8c0c8');t(7,'#b8c0c8')});
@@ -151,6 +152,7 @@ class Scena extends Phaser.Scene{
       fumo:P('fumo',{lifespan:{min:700,max:1200},speed:{min:4,max:22},scale:{start:.35,end:1.3},alpha:{start:.45,end:0},tint:0xece6f0,rotate:{min:0,max:90}},2),
       polvere:P('fumo',{lifespan:600,speed:{min:10,max:40},scale:{start:.25,end:.8},alpha:{start:.7,end:0},tint:0xc4b2a0},2),
       scarico:P('fumo',{lifespan:450,speed:{min:20,max:45},scale:{start:.15,end:.45},alpha:{start:.5,end:0},tint:0x5a5560},2),
+      sugo:P('px',{lifespan:{min:350,max:700},speed:{min:60,max:220},scale:{start:3,end:1},alpha:{start:1,end:0},tint:[0xc1121f,0xe63946,0xf2dcae],gravityY:0},6),
       verde:P('fumo',{lifespan:1700,speed:{min:15,max:35},scale:{start:.3,end:1.6},alpha:{start:.55,end:0},tint:0xaad796,rotate:{min:0,max:180}},5),
       cuori:P('cuore',{lifespan:1100,speed:{min:15,max:30},scale:{start:1.2,end:1.6},alpha:{start:1,end:0},tint:0xff8fab},5),
       scie:P('px',{lifespan:220,speed:{min:5,max:10},scaleX:{start:1,end:.5},scaleY:{start:4,end:1},alpha:{start:.7,end:0},tint:0xffffff},5),
@@ -285,6 +287,8 @@ class Scena extends Phaser.Scene{
         case 'pestone':this.emit(this.E.polvere,e.x,e.y,26);this.emit(this.E.scintille,e.x,e.y,10);for(const vv of this.view){const d=Math.hypot(e.x-vv.c.x,e.y-vv.c.y);if(d<600)this.shake(vv,12-d/60)}break;
         case 'ganasce':this.banner(v,'Ganasce!');break;
         case 'tilt':this.banner(v,'Virus! Comandi invertiti');break;
+        case 'impiattato':this.emit(this.E.sugo,e.x,e.y,26);for(const vv of this.view)if(vv.id===e.id){this.banner(vv,'Impiattato!');this.shake(vv,5)}break;
+        case 'splat':this.emit(this.E.sugo,e.x,e.y,10);break;
         case 'corto':this.cortoFx(e);for(const vv of this.view)if(e.ids&&e.ids.includes(vv.id)){this.banner(vv,'Folgorato!');this.shake(vv,6)}break;
         case 'punto':this.emit(this.E.luccichio,e.x,e.y,10);this.banner(v,'Vaccinato!');break;
       }
@@ -311,6 +315,7 @@ class Scena extends Phaser.Scene{
     else if(e.m==='rimorchio')this.emit(this.E.cuori,e.x,e.y,20);
     else if(e.m==='visualizzato')this.emit(this.E.fumo,e.x,e.y,18);
     else if(e.m==='virus')this.emit(this.E.codice,e.x,e.y,40);
+    else if(e.m==='culurgiones')this.emit(this.E.fumo,e.x,e.y,22);
   }
   fxCar(c,v,dt,viewer){
     const spd=Math.hypot(c.vx,c.vy),fx=Math.cos(c.a),fy=Math.sin(c.a),bx=c.x-fx*20,by=c.y-fy*20;
@@ -346,9 +351,10 @@ class Scena extends Phaser.Scene{
       o.img.setVisible(true).setPosition(k.x,k.y+bob).setScale(Math.max(.15,sx)*1.6,1.6).setAlpha(blink?.3:1);o.gl.setVisible(true).setPosition(k.x,k.y).setAlpha(.35+.2*Math.sin(k.t*6))});
     const seenP=new Set();
     for(const p of S.proj){seenP.add(p.id);let o=this.pVis.get(p.id);
-      if(!o){o=p.t==='razzo'?{img:this.sprite('razzo',6.5)}:p.t==='sfera'?{img:this.sprite('bolla',6.5)}:p.t==='siringa'?{img:this.sprite('siringa',6.5).setScale(2)}:{img:this.sprite(p.t==='molotov'?'bottiglia':'granata',6.5),sh:this.sprite('ombra',2.6)};this.pVis.set(p.id,o)}
+      if(!o){o=p.t==='razzo'?{img:this.sprite('razzo',6.5)}:p.t==='sfera'?{img:this.sprite('bolla',6.5)}:p.t==='siringa'?{img:this.sprite('siringa',6.5).setScale(2)}:p.t==='culurgione'?{img:this.sprite('culurgione',6.5).setScale(2.4),sh:this.sprite('ombra',2.6).setScale(1.2).setAlpha(.5)}:{img:this.sprite(p.t==='molotov'?'bottiglia':'granata',6.5),sh:this.sprite('ombra',2.6)};this.pVis.set(p.id,o)}
       if(p.t==='sfera'){o.img.setPosition(p.x,p.y).setRotation(p.t0*9).setScale(.7+.1*Math.sin(p.t0*20));if(Math.random()<.6)this.emit(this.E.luccichio,p.x,p.y,1);continue}
       if(p.t==='siringa'){o.img.setPosition(p.x,p.y).setRotation(p.a+Math.PI/2);continue}
+      if(p.t==='culurgione'){const h=Math.sin(Math.min(1,p.t0/1.5)*Math.PI)*10;o.img.setPosition(p.x,p.y-h).setRotation(p.t0*11);o.sh.setPosition(p.x,p.y+4);if(Math.random()<.35)this.emit(this.E.fumo,p.x,p.y-h,1);continue}
       if(p.t==='razzo'){o.img.setPosition(p.x,p.y).setRotation(p.a+Math.PI/2);const bx=p.x-Math.cos(p.a)*8,by=p.y-Math.sin(p.a)*8,back=p.a*DEG+180;this.emit(this.E.fumo,bx,by,1,back,15);this.emit(this.E.fiamme,bx,by,1,back,10)}
       else{o.img.setPosition(p.x,p.y-p.h*26).setScale(1+p.h*.8).setRotation(p.t0*14);o.sh.setPosition(p.x,p.y).setScale(1-p.h*.4)}}
     for(const[id,o]of this.pVis)if(!seenP.has(id)){o.img.destroy();o.sh&&o.sh.destroy();this.pVis.delete(id)}
@@ -402,6 +408,7 @@ class Scena extends Phaser.Scene{
       else if(F.tilt>0&&Math.random()<.25)v.spr.setTint(0x39ff14).setTintMode(M.FILL);
       else if(F.scossa>0&&Math.random()<.4)v.spr.setTint(Math.random()<.5?0xffe066:0x9fe8ff).setTintMode(M.FILL);
       else if(F.vacc>0)v.spr.setTint(0xc8a8ff).setTintMode(M.MULTIPLY);
+      else if(F.unto>0)v.spr.setTint(Math.floor(S.clock*6)%2?0xffd9a0:0xffb37a).setTintMode(M.MULTIPLY);
       else if(F.piatto>0)v.spr.setTint(0xaaaaaa).setTintMode(M.MULTIPLY);
       else v.spr.clearTint();
       v.spr.setAlpha(F.ghost>0?.35+.15*Math.sin(S.clock*8):c.inv>0&&!c.dead?(Math.floor(c.inv*12)%2?.35:1):1);v.cono.setVisible(!c.dead&&!(F.ghost>0));
