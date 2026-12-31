@@ -64,8 +64,8 @@ function parti(){
       for(const e of S.ev){const t=e.e==='hit'?e.id:e.e==='boom'?e.v:e.e==='flat'?e.id:null;if(t&&players.has(t))host.send(t,{t:'vibra',ms:e.e==='boom'?350:e.e==='flat'?150:Math.min(80,20+(e.d|0)*4)},true)}
       if(tickT>0)return;tickT=.1;
       for(const c of S.cars){if(!players.has(c.id))continue;
-        host.send(c.id,{t:'stato',rank:c.rank,tot:S.cars.length,lap:Math.min(S.laps,c.lap+1),laps:S.laps,hp:c.hp/c.hpMax,arma:c.arma,bar:armaBar(c),coins:c.coins,ult:Math.round(c.ult*100)/100,dead:c.dead,done:c.done,contro:c.contro,ui:c.k.ui,count:S.state==='count'?Math.ceil(S.countT-.6):0},true)}},
-    onFine:(S,r)=>{r.forEach((c,i)=>{if(players.has(c.id))host.send(c.id,{t:'fine',rank:i+1,tot:r.length,coins:c.coins,nome:c.nome,arr:c.done})})},
+        host.send(c.id,{t:'stato',rank:c.rank,tot:S.cars.length,lap:Math.min(S.laps,c.lap+1),laps:S.laps,kills:S.arena?c.kills:undefined,resta:S.arena?Math.ceil(S.resta()):undefined,hp:c.hp/c.hpMax,arma:c.arma,bar:armaBar(c),coins:c.coins,ult:Math.round(c.ult*100)/100,dead:c.dead,done:c.done,contro:c.contro,ui:c.k.ui,count:S.state==='count'?Math.ceil(S.countT-.6):0},true)}},
+    onFine:(S,r)=>{r.forEach((c,i)=>{if(players.has(c.id))host.send(c.id,{t:'fine',rank:i+1,tot:r.length,coins:c.coins,nome:c.nome,arr:c.done,kills:S.arena?c.kills:undefined})})},
     rifai:()=>parti(),
     onEsci:()=>{inGara=false;scr.hidden=false;for(const p of players.values())p.pronto=false;render();lobby();host.sendAll({t:'lobbyBack'})},
   });

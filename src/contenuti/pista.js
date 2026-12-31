@@ -3,6 +3,7 @@
    Il disegno del mondo pesa (una tela grande quanto la pista): si fa solo quando serve e si tiene solo quello attivo.
    Lato massimo della tela 4096 px, il limite delle texture su molti telefoni. */
 import {shade} from './auto.js';
+import {ARENA,geoArena,miniArena,disegnaArena,oltreArena} from './arena.js';
 
 /* cp: punti di controllo · rw: mezza larghezza della strada · grip: tenuta (1 = asciutto) · giri: 3 se non indicato
    sc: scorciatoie sterrate. Primo e ultimo punto si agganciano alla strada più vicina, gli altri sono la traiettoria. */
@@ -17,7 +18,8 @@ export const PISTE=[
     cp:[[400,400],[1150,360],[1700,510],[1880,850],[2250,1010],[2640,850],[2790,510],[3250,400],[3500,850],[3430,1500],[3230,2050],[3420,2430],[2990,2700],[2470,2520],[2240,2120],[1700,1950],[1330,2350],[1300,2850],[800,3000],[400,2650],[320,2050],[560,1550],[300,950]],
     sc:[[[1640,480],[2000,640],[2380,500],[2830,480]],[[3210,1990],[2960,2180],[2790,1880],[2570,1830],[2500,2150],[2240,2100]]]},
 ];
-export const pistaDi=id=>PISTE.find(p=>p.id===id)||PISTE[0];
+/* l'arena non è una pista da scegliere: ci si arriva dalla modalità ARENA */
+export const pistaDi=id=>id===ARENA.id?ARENA:PISTE.find(p=>p.id===id)||PISTE[0];
 export const giriDi=id=>pistaDi(id).giri||3;
 const KEY='ciotola_pista';
 export function pistaSalvata(){try{return pistaDi(localStorage.getItem(KEY)).id}catch(e){return PISTE[0].id}}
@@ -48,6 +50,7 @@ function campiona(curva,chiusa,k){
 const angoli=(ps,chiusa)=>ps.map((p,i)=>{const u=!chiusa&&i===ps.length-1,a=u?ps[i-1]:p,q=u?p:ps[(i+1)%ps.length];return Math.atan2(q[1]-a[1],q[0]-a[0])});
 const geo={};
 export function geometria(id){
+  if(id===ARENA.id)return geoArena();
   const D=pistaDi(id);if(geo[D.id])return geo[D.id];
   const CP=D.cp,n=CP.length,SUB=40,curva=[];
   for(let i=0;i<n;i++)for(let k=0;k<SUB;k++)curva.push(cr(CP[(i-1+n)%n],CP[i],CP[(i+1)%n],CP[(i+2)%n],k/SUB));
@@ -75,6 +78,7 @@ function suSc(s,x,y){let best=null,k=0;for(let i=0;i<s.pts.length-1;i++){const r
 /* punto della pista più vicino, cercato intorno all'ultimo noto (h). off = fuori strada, wall = distanza del muro,
    sterro = ruote sullo sterrato, sc = scorciatoia su cui ci si trova (-1 = strada). Tra strada e scorciatoia vince quella col muro più lontano. */
 function nearest(x,y,h){
+  if(G.arena)return{i:0,d:0,px:x,py:y,t:0,off:false,wall:1e9,sc:-1,sterro:false}; /* muri e colonne li gestisce arena.js */
   let best=null,bi=h;for(let k=-14;k<=14;k++){const i=((h+k)%N+N)%N,s=segNear(x,y,i);if(!best||s.d2<best.d2){best=s;bi=i}}
   const d=Math.sqrt(best.d2);let r={i:bi,d,px:best.px,py:best.py,t:best.t,off:d>RW-2,wall:WALL,sc:-1},off=r.off,terra=false;
   for(let j=0;j<G.sc.length;j++){const s=G.sc[j];if(h<s.a-24||h>s.b+24)continue;
@@ -84,10 +88,11 @@ function nearest(x,y,h){
 }
 function nearestFull(x,y){let best=null,bi=0;for(let i=0;i<N;i++){const s=segNear(x,y,i);if(!best||s.d2<best.d2){best=s;bi=i}}return{i:bi,d:Math.sqrt(best.d2),px:best.px,py:best.py}}
 /* quanto si è oltre il muro più vicino (negativo = dentro) */
-function oltre(x,y){let m=nearestFull(x,y).d-WALL;for(const s of G.sc)m=Math.min(m,suSc(s,x,y).d-SWALL);return m}
+function oltre(x,y){if(G.arena)return oltreArena(x,y);let m=nearestFull(x,y).d-WALL;for(const s of G.sc)m=Math.min(m,suSc(s,x,y).d-SWALL);return m}
 function scalaMini(g,mw,mh){const s=Math.min(mw/g.W,mh/g.H)*.92;return{s,ox:(mw-g.W*s)/2,oy:(mh-g.H*s)/2}}
 /* tracciato piccolo: minimappa e schede di scelta */
 export function disegnaMini(g,x,mw,mh,col='rgba(255,255,255,.75)',lw=3){
+  if(g.arena){const m=scalaMini(g,mw,mh);return miniArena(x,m.s,m.ox,m.oy,col,lw)}
   const{s,ox,oy}=scalaMini(g,mw,mh),via=(ps,chiudi)=>{x.beginPath();ps.forEach(([a,b],i)=>i?x.lineTo(ox+a*s,oy+b*s):x.moveTo(ox+a*s,oy+b*s));if(chiudi)x.closePath();x.stroke()};
   x.lineJoin='round';x.lineWidth=Math.max(1,lw*.6);x.strokeStyle='#ffb060';x.setLineDash([lw*.8,lw*.5]);g.sc.forEach(q=>via(q.pts));x.setLineDash([]);
   x.lineWidth=lw;x.strokeStyle=col;via(g.pts,true);
@@ -111,6 +116,7 @@ Pista.usa(pistaSalvata());
 
 /* ---------- disegno del mondo ---------- */
 function disegna(g){
+if(g.arena)return disegnaArena();
 const {pts,ang,N,W,H,RW,WALL,tema:M,id}=g;
 let rs=g.D.seme;const rnd=()=>{rs|=0;rs=rs+0x6D2B79F5|0;let t=Math.imul(rs^rs>>>15,1|rs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');

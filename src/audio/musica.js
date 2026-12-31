@@ -1,6 +1,8 @@
 /* Musica: un brano per i menu e uno per ogni pista, in loop continuo (Web Audio, con dissolvenza tra un giro e l'altro).
    Parte appena il browser lo permette: subito se può, altrimenti al primo tocco, clic o tasto. */
 import {pistaSalvata} from '../contenuti/pista.js';
+import {campo,modoSalvato} from '../gara/sim.js';
+const scelta=()=>campo(modoSalvato(),pistaSalvata());
 /* le chiavi delle gare sono gli id delle piste. fine = dove ricomincia (prima della coda che sfuma), xf = dissolvenza,
    vol = regolato perché tutti suonino forte uguale (misurati: da -15,3 a -15,7 LUFS) */
 const BRANI={
@@ -9,11 +11,13 @@ const BRANI={
   porto:{url:new URL('./brani/porto.mp3',import.meta.url).href,fine:130.8,xf:1.5,vol:.57},
   monte:{url:new URL('./brani/monte.mp3',import.meta.url).href,fine:131.8,xf:1.2,vol:.56},
   canyon:{url:new URL('./brani/canyon.mp3',import.meta.url).href,fine:132.5,xf:2,vol:.59},
+  /* 150 BPM, battute da 1,6 s: riparte a 88 s (fine - xf), cioè dopo 55 battute intere, così resta a tempo */
+  colosseo:{url:new URL('./brani/arena.mp3',import.meta.url).href,fine:89.6,xf:1.6,vol:.53},
 };
 const AC=window.AudioContext||window.webkitAudioContext;
 let ctx=null,master=null,duck=null,cur=null,voglio='menu',pausa=false,muto=false;
 const buf={},carica={};
-let prossima=pistaSalvata(); // brano di gara da tenere pronto
+let prossima=scelta(); // brano di gara da tenere pronto
 try{muto=localStorage.getItem('ciotola_muto')==='1'}catch(e){}
 
 function init(){
@@ -72,6 +76,6 @@ export const Musica={
   uscita(){return ctx&&master?{ctx,out:master}:null},
   muto(v){muto=!!v;try{localStorage.setItem('ciotola_muto',muto?'1':'0')}catch(e){}aggiornaBottoni();volume(.2)},
 };
-document.addEventListener('pista',()=>Musica.prepara(pistaSalvata()));
+for(const e of['pista','modo'])document.addEventListener(e,()=>Musica.prepara(scelta()));
 aggiornaBottoni();
 init();

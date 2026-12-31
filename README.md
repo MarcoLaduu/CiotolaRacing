@@ -34,6 +34,14 @@ Per aggiungerne una basta una voce in `PISTE` (`src/contenuti/pista.js`): punti 
 - **Online**: ognuno dal suo dispositivo. Uno crea la stanza e passa il codice di 4 lettere agli altri.
 - **Modalità TV**: il gioco va sulla TV e i telefoni diventano controller (sempre in orizzontale). Lo schermo si divide in base a quanti giocano.
 
+Il pulsante **MODALITÀ** (accanto a PISTA) sceglie come si corre:
+
+- **Corsa**: la gara normale.
+- **Retromarcia**: stesse piste e stesso verso, ma col muso all'indietro. Il gas spinge in retromarcia, lo sterzo risponde al contrario, si va un po' più piano e si tiene meno la strada. Le armi sparano dal lato del bagagliaio, cioè verso chi sta davanti in gara; mine e chiodi restano alle spalle. I due numeri da ritoccare sono in `RETRO` (`src/gara/sim.js`).
+- **Arena**: niente pista. Tutti contro tutti nel Colosseo per 3 minuti: vince chi distrugge più auto. A pari uccisioni conta chi è morto meno, poi chi ha fatto più danni. Le colonne fermano i colpi; lame e fosse di fuoco lampeggiano prima di scattare. Se una trappola, un muro o la tua stessa arma ti finisce entro 4 secondi da un colpo nemico, il punto va a chi ti ha colpito. Si rinasce al cancello più lontano dai nemici, protetti per 2 secondi o finché non spari. Nell'arena le armi hanno valori propri (`ARMI_ARENA`), regolati simulando partite tra computer: in campo aperto quelle a tiro dritto sarebbero troppo forti. Colonne, trappole, tempi, danni e armi stanno in `src/contenuti/arena.js`.
+
+Online decide chi crea la stanza.
+
 Ogni pilota si sceglie una volta sola per gara: niente doppioni.
 
 Il computer ha tre livelli, da scegliere col pulsante **COMPUTER** (nella scelta del pilota, nella stanza online e in modalità TV): **facile**, **normale** (traiettoria ideale, sorpassi, armi mirate, mosse al momento giusto) e **cattivo** (in più frena all'ultimo, sperona, punta prima i giocatori e chi è in testa, piazza mine e chiodi prima delle curve).
@@ -100,7 +108,7 @@ Porti un'arma sola. Si compra con le monete e si equipaggia dal Garage.
 
 ## Musica
 
-Brani originali fatti con Suno: "Griglia di partenza" per i menu e uno per ogni pista, ispirato all'ambientazione (`src/audio/brani/`). La musica parte appena il browser lo permette, cioè subito oppure al primo tocco o tasto. Il pulsante ♪ (in alto nella schermata iniziale e nella pausa) la spegne e si ricorda la scelta.
+Brani originali fatti con Suno: "Griglia di partenza" per i menu uno per ogni pista, ispirato all'ambientazione, e uno per l'arena (`src/audio/brani/`). La musica parte appena il browser lo permette, cioè subito oppure al primo tocco o tasto. Il pulsante ♪ (in alto nella schermata iniziale e nella pausa) la spegne e si ricorda la scelta.
 
 ## Account e salvataggi
 
@@ -120,6 +128,7 @@ src/
     gara.js              grafica della gara con Phaser 4, HUD, schermo diviso, podio
   contenuti/
     pista.js             piste: tracciati, ambientazioni, scorciatoie e disegno del mondo
+    arena.js             il Colosseo: muri, colonne, trappole e disegno
     auto.js              auto in pixel art e dati dei piloti
     facce.js             facce dei piloti in pixel art
     armi.js              armi, icone e salvataggio di monete e armi

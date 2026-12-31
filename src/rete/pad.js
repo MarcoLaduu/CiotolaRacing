@@ -77,7 +77,7 @@ function msg(o){
 }
 let icoFor=null,contro=false,inGara=false;
 function stato(o){
-  $('cPos').textContent=o.rank+'°/'+o.tot;$('cLap').textContent='Giro '+o.lap+'/'+o.laps;
+  $('cPos').textContent=o.rank+'°/'+o.tot;$('cLap').textContent=o.kills!==undefined?o.kills+' uccisioni · '+(o.resta/60|0)+':'+String(o.resta%60).padStart(2,'0'):'Giro '+o.lap+'/'+o.laps;
   const hp=$('cHp');hp.style.width=Math.max(0,o.hp*100)+'%';hp.style.background=o.hp<.25?'#ff3b3b':o.hp<.5?'#ffb347':'#57d26b';
   $('cCoins').textContent=o.coins;
   if(icoFor!==o.arma){icona($('cIco').getContext('2d'),o.arma);icoFor=o.arma}$('cSec').style.width=(o.bar.v*100)+'%';$('cSec').style.background=o.bar.col;
@@ -89,7 +89,7 @@ function stato(o){
 let avT=0;function avviso(t,ms){const m=$('cMsg');m.textContent=t;m.hidden=false;clearTimeout(avT);avT=setTimeout(()=>m.hidden=true,ms)}
 async function fine(o){
   mostra('fine');relWake();const bonus=BONUS[o.rank-1]||3,tot=o.coins+bonus;
-  $('fTitle').textContent=o.rank===1?'Hai vinto!':o.arr===false?'Gara finita: sei '+o.rank+'°':'Sei arrivato '+o.rank+'°';
+  $('fTitle').textContent=o.rank===1?'Hai vinto!':o.kills!==undefined?o.kills+' uccisioni: sei '+o.rank+'°':o.arr===false?'Gara finita: sei '+o.rank+'°':'Sei arrivato '+o.rank+'°';
   const p=$('fCoins');p.textContent='Monete: '+o.coins+' + '+bonus+' di piazzamento = '+tot;
   if(Store.online){try{await Store.add(tot);p.textContent+=' (totale '+Store.data.monete+', salvate)'}catch(e){p.textContent+=' (errore nel salvataggio)'}}
   else p.textContent+=' (non salvate: fai il login per tenerle)';

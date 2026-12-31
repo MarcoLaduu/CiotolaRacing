@@ -84,7 +84,7 @@
       </div>
       <div class="stats" id="stats"></div>
       <div class="duo"><div class="ult armabox"><canvas class="px" id="armaIco" width="32" height="20"></canvas><div><b>Arma</b><strong id="armaNome"></strong></div></div><div class="ult"><b>Mossa finale</b><strong id="uname"></strong><p id="udesc"></p></div></div>
-      <div class="btns"><button class="go" id="go" type="button">Corri</button><button class="btnPista" type="button" title="Scegli la pista">PISTA: <b></b></button><button class="btnDiff" type="button" title="Quanto è bravo e cattivo il computer">COMPUTER: <b>NORMALE</b></button><button class="go wh" id="go2" type="button">2 giocatori</button></div>
+      <div class="btns"><button class="go" id="go" type="button">Corri</button><button class="btnModo" type="button" title="Corsa, retromarcia o arena">MODALITÀ: <b>CORSA</b></button><button class="btnPista" type="button" title="Scegli la pista">PISTA: <b></b></button><button class="btnDiff" type="button" title="Quanto è bravo e cattivo il computer">COMPUTER: <b>NORMALE</b></button><button class="go wh" id="go2" type="button">2 giocatori</button></div>
       <p class="help">Frecce o WASD guida · Spazio derapa · X o K spara · C o L mossa finale.<br>In 2: G1 = WASD, Spazio, F spara, G mossa · G2 = frecce, Shift destro, . spara, - mossa</p>
     </section>
   </main>
@@ -120,7 +120,7 @@
     <button class="go" id="onReady" type="button" disabled>Pronto!</button>
     <ul class="tvlist small" id="onList"></ul>
     <div id="onHost" hidden>
-      <label class="tvcpu">Auto del computer <input type="range" id="onCpu" min="0" max="9" value="2"> <b id="onCpuN">2</b></label><button class="btnPista" type="button" title="Scegli la pista">PISTA: <b></b></button><button class="btnDiff" type="button" title="Quanto è bravo e cattivo il computer">COMPUTER: <b>NORMALE</b></button>
+      <label class="tvcpu">Auto del computer <input type="range" id="onCpu" min="0" max="9" value="2"> <b id="onCpuN">2</b></label><button class="btnModo" type="button" title="Corsa, retromarcia o arena">MODALITÀ: <b>CORSA</b></button><button class="btnPista" type="button" title="Scegli la pista">PISTA: <b></b></button><button class="btnDiff" type="button" title="Quanto è bravo e cattivo il computer">COMPUTER: <b>NORMALE</b></button>
       <button class="go" id="onGo" type="button" disabled>Via!</button>
       <p class="help">Parte quando tutti sono pronti.</p>
     </div>
@@ -141,7 +141,7 @@
     <section class="tvside">
       <h2>Giocatori</h2>
       <ul class="tvlist" id="tvList"></ul>
-      <label class="tvcpu">Auto del computer <input type="range" id="tvCpu" min="0" max="9" value="3"> <b id="tvCpuN">3</b></label><button class="btnPista" type="button" title="Scegli la pista">PISTA: <b></b></button><button class="btnDiff" type="button" title="Quanto è bravo e cattivo il computer">COMPUTER: <b>NORMALE</b></button>
+      <label class="tvcpu">Auto del computer <input type="range" id="tvCpu" min="0" max="9" value="3"> <b id="tvCpuN">3</b></label><button class="btnModo" type="button" title="Corsa, retromarcia o arena">MODALITÀ: <b>CORSA</b></button><button class="btnPista" type="button" title="Scegli la pista">PISTA: <b></b></button><button class="btnDiff" type="button" title="Quanto è bravo e cattivo il computer">COMPUTER: <b>NORMALE</b></button>
       <button class="go" id="tvGo" type="button" disabled>Via!</button>
       <p class="help" id="tvHint">Servono almeno un giocatore con il pilota scelto e tutti pronti.</p>
     </section>

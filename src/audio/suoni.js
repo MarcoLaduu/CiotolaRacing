@@ -115,6 +115,11 @@ export const Suoni={
   },
   /* conferma di un colpo andato a segno: più grave se fa più male */
   colpo(d){suono(undefined,0,.22,(r,n)=>{const f=Math.max(420,1500-d*22)*caso(.96,1.04);n('square',f,f*.7,.05,.6,0,.001);if(d>=20)r('bandpass',900,300,.12,.9)})},
+  /* trappole dell'arena: st 1 = avviso, 2 = scatta */
+  trappola(q,st){suono(q.x,q.y,st===1?.4:.6,(r,n)=>{
+    if(st===1)for(let i=0;i<3;i++)n('square',520,500,.09,.4,i*.4);
+    else if(q.t==='lame'){r('highpass',2600,4200,.5,.6,0,1,.02);for(let i=0;i<8;i++)n('sawtooth',620+i%2*160,560,.2,.16,i*.28)}
+    else r('lowpass',300,1500,2.2,1,0,.7,.15)})},
   /* 3, 2, 1, via */
   conto(via){suono(undefined,0,.4,(r,n)=>n('square',via?880:440,via?880:440,via?.55:.16,.5),true)},
   /* contromano: due note basse e insistenti, si ripete finché non ti giri */
